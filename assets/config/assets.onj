@@ -1609,12 +1609,16 @@ soundFiles: [
         file: "blobs/music/map_theme/harmonica.wav"
     },
     {
-        name: "encounter_theme_1",
-        file: "blobs/music/encounter_theme1.wav"
+        name: "encounter_theme_main",
+        file: "blobs/music/encounter_theme/main.wav"
     },
     {
-        name: "encounter_theme_2",
-        file: "blobs/music/encounter_theme2.wav"
+        name: "encounter_theme_low_hp",
+        file: "blobs/music/encounter_theme/low_hp.wav"
+    },
+    {
+        name: "encounter_theme_pause",
+        file: "blobs/music/encounter_theme/pause.wav"
     },
     {
         name: "microwave_theme", // Now part of the official .forty-five soundtrack

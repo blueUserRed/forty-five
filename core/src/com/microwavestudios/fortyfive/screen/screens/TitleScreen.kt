@@ -11,8 +11,6 @@ import com.microwavestudios.fortyfive.keyInput.KeyboardFocusable
 import com.microwavestudios.fortyfive.profile.IProfile
 import com.microwavestudios.fortyfive.screen.ScreenController
 import com.microwavestudios.fortyfive.screen.ScreenManager
-import com.microwavestudios.fortyfive.audio.SoundPlayer
-import com.microwavestudios.fortyfive.audio.Theme
 import com.microwavestudios.fortyfive.audio.Themes
 import com.microwavestudios.fortyfive.screen.actors.*
 import com.microwavestudios.fortyfive.screen.commonComponents.NavbarCreator

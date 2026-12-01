@@ -16,6 +16,6 @@ interface AudioInterface {
 
     fun createMultipartStreamableAudio(files: Sequence<File>): StreamableAudio
 
-    fun createSynchronizedAudioStream(tracks: List<File>): LoopableStreamableAudio
+    fun createSynchronizedAudioStream(tracks: List<File>): SynchronizedStreamableAudio
 
 }

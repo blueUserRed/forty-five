@@ -4,7 +4,6 @@ import com.microwavestudios.fortyfive.FortyFive
 import com.microwavestudios.fortyfive.audio.AlUtils.alBool
 import com.microwavestudios.fortyfive.utils.EndableLifetime
 import com.microwavestudios.fortyfive.utils.Lifetime
-import com.microwavestudios.fortyfive.utils.Utils
 import org.lwjgl.openal.AL11
 import java.io.File
 import java.nio.ByteBuffer
@@ -17,10 +16,11 @@ import kotlin.math.abs
 @OptIn(ExperimentalStdlibApi::class)
 class AlSynchronizedAudioStream(
     trackFiles: List<File>
-) : LoopableStreamableAudio {
+) : SynchronizedStreamableAudio {
 
     private val tracks: List<Track> = trackFiles.map { Track(it) }
     private val sources: IntArray = tracks.map { it.sourceId }.toIntArray()
+    private var currentVolume: Float = 1f
 
     override var looping: Boolean = false
         set(value) {
@@ -61,7 +61,19 @@ class AlSynchronizedAudioStream(
     }
 
     override fun setVolume(volume: Float) {
-        tracks.forEach { it.setVolume(volume) }
+        currentVolume = volume
+        tracks.forEach { it.setVolume(volume * it.individualVolume) }
+    }
+
+    override fun numTracks(): Int = tracks.size
+
+    override fun setVolumeFor(trackIndex: Int, volume: Float) {
+        require(trackIndex >= 0 && trackIndex < tracks.size) {
+            "Invalid track index $trackIndex for size ${tracks.size}"
+        }
+        val track = tracks[trackIndex]
+        track.individualVolume = volume
+        track.setVolume(currentVolume * volume)
     }
 
     override fun update() {
@@ -89,7 +101,6 @@ class AlSynchronizedAudioStream(
             if (it.curBufferNum() != bufferNum) return@forEach
             val otherOffset = AL11.alGetSourcei(it.sourceId, AL11.AL_SAMPLE_OFFSET)
             val offsetDiff = abs(sampleOffset - otherOffset)
-            if (offsetDiff != 0) println(offsetDiff)
             if (offsetDiff < 20) return@forEach
             AL11.alSourcei(it.sourceId, AL11.AL_SAMPLE_OFFSET, sampleOffset)
         }
@@ -112,6 +123,8 @@ class AlSynchronizedAudioStream(
         }
 
         private val usableBuffers: MutableList<Int> = mutableListOf()
+
+        var individualVolume: Float = 1f
 
         var stream: AudioInputStream
         val format: AudioFormat

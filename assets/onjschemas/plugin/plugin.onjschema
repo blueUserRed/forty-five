@@ -8,4 +8,5 @@ creator: string,
 endPoints?: {
     FFListener?: string[],
     EnemyExtensionPoint?: string[],
+    ScreenBuilderExtensionPoint?: string[]
 }

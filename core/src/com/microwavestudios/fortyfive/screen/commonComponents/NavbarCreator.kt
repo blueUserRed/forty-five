@@ -1,20 +1,14 @@
 package com.microwavestudios.fortyfive.screen.commonComponents
 
 import com.badlogic.gdx.graphics.Color
-import com.badlogic.gdx.math.Interpolation
-import com.badlogic.gdx.scenes.scene2d.Actor
 import com.badlogic.gdx.scenes.scene2d.Touchable
-import com.badlogic.gdx.scenes.scene2d.utils.Drawable
-import com.badlogic.gdx.utils.Align
 import com.microwavestudios.fortyfive.FortyFive
-import com.microwavestudios.fortyfive.config.ConfigFileManager
-import com.microwavestudios.fortyfive.config.MapImageData
+import com.microwavestudios.fortyfive.audio.Theme
+import com.microwavestudios.fortyfive.audio.ThemeDataPoints
 import com.microwavestudios.fortyfive.keyInput.GameInputs
 import com.microwavestudios.fortyfive.keyInput.InputActor
 import com.microwavestudios.fortyfive.keyInput.KeyboardFocusable
 import com.microwavestudios.fortyfive.profile.Profile
-import com.microwavestudios.fortyfive.resources.ResourceHandle
-import com.microwavestudios.fortyfive.screen.SquareDropShadow
 import com.microwavestudios.fortyfive.screen.RenderableScreen
 import com.microwavestudios.fortyfive.screen.actors.*
 import com.microwavestudios.fortyfive.screen.screenBuilder.ScreenCreator
@@ -39,6 +33,8 @@ object NavbarCreator {
 
         val navBarEvents = EventPipeline()
         val navBarTimeline = Timeline()
+        val pausedDataEntry = FortyFive.soundPlayer.createThemeEntry(ThemeDataPoints.PAUSED)
+        screen.lifetime.onEnd { pausedDataEntry.reset() }
         navBarTimeline.startTimeline()
 
         box {
@@ -47,19 +43,20 @@ object NavbarCreator {
             width = worldWidth
             height = worldHeight
             backgroundHandle = "transparent_black_texture"
-            navBarEvents.watchFor<ChangeBlackBackground> { (show) ->
-                isVisible = show
+            navBarEvents.watchFor<NavBarOpenChanged> { (open) ->
+                isVisible = open
+                pausedDataEntry.set(open)
             }
             isVisible = false
             touchable = Touchable.enabled
             onInput(GameInputs.interact) {
                 if (!isVisible) return@onInput
-                isVisible = false
+                navBarEvents.fire(NavBarOpenChanged(false))
                 navBarEvents.fire(CloseNavBarButtons)
             }
             onInput(GameInputs.cancel) { // Global input, works even when this actor isn't focused
                 if (!isVisible) return@onInput
-                isVisible = false
+                navBarEvents.fire(NavBarOpenChanged(false))
                 navBarEvents.fire(CloseNavBarButtons)
             }
         }
@@ -154,10 +151,10 @@ object NavbarCreator {
             FortyFive.soundPlayer.situation("navbar_button_clicked", screen)
             if (isOpen) {
                 events.fire(CloseNavBarButtons)
-                events.fire(ChangeBlackBackground(false))
+                events.fire(NavBarOpenChanged(false))
             } else {
                 events.fire(CloseNavBarButtons)
-                events.fire(ChangeBlackBackground(true))
+                events.fire(NavBarOpenChanged(true))
                 timeline.appendAction(Timeline.timeline {
                     include(obj.openTimelineCreator())
                 }.asAction())
@@ -176,7 +173,7 @@ object NavbarCreator {
     }
 
     private data object CloseNavBarButtons
-    private data class ChangeBlackBackground(val show: Boolean)
+    private data class NavBarOpenChanged(val open: Boolean)
 
     data class NavBarObject(
         val name: String,

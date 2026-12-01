@@ -16,6 +16,7 @@ class Plugin(
     val jarFile: File?,
     private val ffListenerFqdns: List<String>?,
     private val enemyExtensionPointFqdns: List<String>?,
+    private val screenBuilderExtensionPointFqdns: List<String>?,
 ) {
 
     private val logTag: String = "plugin-$name"
@@ -48,6 +49,8 @@ class Plugin(
 
     private val ffListeners: MutableList<FFListener> = mutableListOf()
     private val enemyExtensionPoints: MutableList<EnemyExtensionPoint> = mutableListOf()
+    val screenBuilderExtensionPoints: List<ScreenBuilderExtensionPoint>
+        field = mutableListOf()
 
     fun load() {
         if (jarFile == null) {
@@ -65,6 +68,10 @@ class Plugin(
         enemyExtensionPointFqdns?.forEach { fqdn ->
             val extensionPoint = instantiateClass<EnemyExtensionPoint>(classLoader, fqdn) ?: return@forEach
             enemyExtensionPoints.add(extensionPoint)
+        }
+        screenBuilderExtensionPointFqdns?.forEach { fqdn ->
+            val extensionPoint = instantiateClass<ScreenBuilderExtensionPoint>(classLoader, fqdn) ?: return@forEach
+            screenBuilderExtensionPoints.add(extensionPoint)
         }
         isActive = true
     }

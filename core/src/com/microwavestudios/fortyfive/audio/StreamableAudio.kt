@@ -22,3 +22,10 @@ interface LoopableStreamableAudio : StreamableAudio {
     var looping: Boolean
 
 }
+
+interface SynchronizedStreamableAudio : LoopableStreamableAudio {
+
+    fun setVolumeFor(trackIndex: Int, volume: Float)
+    fun numTracks(): Int
+
+}

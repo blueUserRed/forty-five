@@ -31,7 +31,6 @@ import com.microwavestudios.fortyfive.audio.ISoundPlayer
 import com.microwavestudios.fortyfive.audio.NewSoundPlayer
 import com.microwavestudios.fortyfive.screen.InputProcessorProvider
 import com.microwavestudios.fortyfive.screen.ScreenManager
-import com.microwavestudios.fortyfive.audio.SoundPlayer
 import com.microwavestudios.fortyfive.screen.RenderableScreen
 import com.microwavestudios.fortyfive.screen.actors.DebugActorImpl
 import com.microwavestudios.fortyfive.screen.screens.*
@@ -93,7 +92,7 @@ object FortyFive : Game() {
     lateinit var audioThread: AudioThread
         private set
 
-    /** see [SoundPlayer] */
+    /** see [ISoundPlayer] */
     lateinit var soundPlayer: ISoundPlayer
         private set
 
@@ -214,7 +213,8 @@ object FortyFive : Game() {
         }
         cardTextureManager = CardTextureManager()
         serviceThread = ServiceThread()
-        soundPlayer = SoundPlayer()
+        audioThread = AudioThread(audioInterface)
+        soundPlayer = NewSoundPlayer(audioThread)
         logger = FortyFiveLogger()
         resourceManager = ResourceManager()
         profileManager = ProfileManager()
@@ -233,9 +233,9 @@ object FortyFive : Game() {
     }
 
     fun overrideGlobalsForTest(
-        mockSoundPlayer: ISoundPlayer = SoundPlayer(),
-        mockProfileManager: IProfileManager = ProfileManager(),
-        mockGlobalSave: IGlobalSave = GlobalSave(),
+        mockSoundPlayer: ISoundPlayer = soundPlayer,
+        mockProfileManager: IProfileManager = profileManager,
+        mockGlobalSave: IGlobalSave = globalSave,
         inputProcessorProvider: InputProcessorProvider = InputProcessorProvider.default,
     ) {
         soundPlayer = mockSoundPlayer

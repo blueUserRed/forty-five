@@ -16,6 +16,9 @@ import onj.value.OnjObject
 import onj.value.OnjValue
 import kotlin.collections.map
 
+/**
+ * @see ISoundPlayer
+ */
 class NewSoundPlayer(private val audioThread: AudioThread) : ISoundPlayer, ResourceBorrower {
 
     private lateinit var situations: List<Situation>
@@ -86,8 +89,8 @@ class NewSoundPlayer(private val audioThread: AudioThread) : ISoundPlayer, Resou
         send(message)
     }
 
-    override fun changeTheme(theme: Theme, transitionDuration: Int) {
-        val message = AudioThreadMessage.ChangeTheme(theme)
+    override fun changeTheme(themeCreator: () -> Theme, transitionDuration: Int) {
+        val message = AudioThreadMessage.ChangeTheme(themeCreator(), transitionDuration)
         send(message)
     }
 
@@ -117,7 +120,7 @@ class NewSoundPlayer(private val audioThread: AudioThread) : ISoundPlayer, Resou
         val biome = FortyFive.profileManager.currentProfile?.currentMapSaver?.currentMap?.biome
             ?: return
         val sounds = biomeAmbience[biome] ?: run {
-            FortyFive.logger.warn(SoundPlayer.logTag, "No ambience defined for biome $biome")
+            FortyFive.logger.warn(logTag, "No ambience defined for biome $biome")
             return
         }
         ambientSounds.filter { it.key.name in sounds }.forEach { (ambient, nextPlayTime) ->
@@ -140,6 +143,9 @@ class NewSoundPlayer(private val audioThread: AudioThread) : ISoundPlayer, Resou
         val message = AudioThreadMessage.StreamAudioOnce(handle)
         send(message)
     }
+
+    override fun <T : Any> createThemeEntry(dataPoint: ThemeDataPoint<T>): ThemeDataEntry<T> =
+        ThemeDataEntry(dataPoint, audioThread)
 
     override fun end() {
     }

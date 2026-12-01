@@ -18,6 +18,8 @@ import com.badlogic.gdx.utils.viewport.Viewport
 import com.microwavestudios.fortyfive.FortyFive
 import com.microwavestudios.fortyfive.animation.AnimState
 import com.microwavestudios.fortyfive.animation.xPositionAbstractProperty
+import com.microwavestudios.fortyfive.audio.ThemeDataPoint
+import com.microwavestudios.fortyfive.audio.ThemeDataPoints
 import com.microwavestudios.fortyfive.game.BannerAnimation
 import com.microwavestudios.fortyfive.game.EncounterModifier
 import com.microwavestudios.fortyfive.game.GraphicsConfig
@@ -65,7 +67,7 @@ import kotlin.reflect.KClass
 
 class EncounterScreen : ScreenCreator(), EncounterScreenOffsetProvider {
 
-    override val name: String = "gameScreen"
+    override val name: String = "encounterScreen"
 
     val worldWidth = 1600f
     val worldHeight = 900f
@@ -158,12 +160,12 @@ class EncounterScreen : ScreenCreator(), EncounterScreenOffsetProvider {
             screen.inputManager.addDragAndDrop(CardActor.cardGroup, underDeckGroup)
 
         image {
+            name("encounter_screen_player")
             backgroundHandle = "encounter_player"
             x = 40f
             y = 0f
             relativeHeight(100f)
             widthByAspectRatio(662.0 / 1080.0)
-
             gameEvents.watchFor<UpdateUiEvent> {
                 drawOffsetX = bgOffX
                 drawOffsetY = bgOffY
@@ -873,14 +875,20 @@ class EncounterScreen : ScreenCreator(), EncounterScreenOffsetProvider {
         var targetPercent = currentHealth.toFloat() / baseHealth.toFloat()
         var displayedPercent = targetPercent
 
+        val hpRatioDataEntry = FortyFive.soundPlayer.createThemeEntry(ThemeDataPoints.HEALTH_RATIO)
+        hpRatioDataEntry.set(displayedPercent)
+
         gameEvents.watchFor<UpdateUiEvent> {
             val diff = abs(targetPercent - displayedPercent)
             val moveDist = hpBarAnimationSpeed * Gdx.graphics.deltaTime * diff
+            if (moveDist == 0.0) return@watchFor
+            val oldDisplayedPercent = displayedPercent
             when {
                 targetPercent.epsilonEquals(displayedPercent, epsilon = 0.001f) -> displayedPercent = targetPercent
                 targetPercent < displayedPercent -> displayedPercent -= moveDist.toFloat()
                 targetPercent > displayedPercent -> displayedPercent += moveDist.toFloat()
             }
+            if (oldDisplayedPercent != displayedPercent) hpRatioDataEntry.set(displayedPercent)
         }
 
         screen.events.watchFor<Profile.HealthChangedEvent> { event ->

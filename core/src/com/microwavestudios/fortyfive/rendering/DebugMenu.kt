@@ -2,8 +2,6 @@ package com.microwavestudios.fortyfive.rendering
 
 import com.badlogic.gdx.Gdx
 import com.badlogic.gdx.Input.Keys
-import com.badlogic.gdx.scenes.scene2d.InputEvent
-import com.badlogic.gdx.scenes.scene2d.utils.ClickListener
 import com.microwavestudios.fortyfive.FortyFive
 import com.microwavestudios.fortyfive.game.controller.GameController
 import com.microwavestudios.fortyfive.game.controller.GameControllerImpl
@@ -305,6 +303,12 @@ class EncounterDebugMenuPage : DebugMenuPage("Encounter") {
         controller.appendMainTimeline(controller.drawCardsTimeline(2))
     }
 
+    val take2Dmg = debugButton("take 2 damage", Keys.NUM_5) {
+        val screen = FortyFive.currentScreen ?: return@debugButton
+        val controller = screen.screenControllers.findInstance<GameController>() ?: return@debugButton
+        controller.appendMainTimeline(controller.damagePlayerTimeline(2))
+    }
+
     override fun getText(screen: RenderableScreen): String {
         val controller = screen.findController<GameControllerImpl>()!!
         val encounter = controller.encounterContext.encounter
@@ -319,6 +323,7 @@ class EncounterDebugMenuPage : DebugMenuPage("Encounter") {
             $drawCards
             $defeatEnemies
             $die
+            $take2Dmg
         """.trimIndent()
     }
 

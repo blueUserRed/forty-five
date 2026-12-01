@@ -58,7 +58,7 @@ class AlAudioInterface : AudioInterface {
     override fun createMultipartStreamableAudio(files: Sequence<File>): StreamableAudio =
         AlMultipartStreamableAudio(files)
 
-    override fun createSynchronizedAudioStream(tracks: List<File>): LoopableStreamableAudio =
+    override fun createSynchronizedAudioStream(tracks: List<File>): SynchronizedStreamableAudio =
         AlSynchronizedAudioStream(tracks)
 
     private fun checkFileExtension(file: File) {

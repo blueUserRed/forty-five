@@ -3,14 +3,16 @@ package com.microwavestudios.fortyfive.audio
 import com.badlogic.gdx.utils.Disposable
 import com.microwavestudios.fortyfive.FortyFive
 import com.microwavestudios.fortyfive.resources.ResourceBorrower
+import com.microwavestudios.fortyfive.utils.between
 import java.io.File
+import kotlin.reflect.KClass
+import kotlin.reflect.cast
 
 object Themes {
 
-    val TITLE = MapTheme()
-//    val TITLE = SimpleTheme("main_theme")
-    val MAP = MapTheme()
-    val BATTLE = SimpleTheme("main_theme")
+    val TITLE: () -> Theme = { SimpleTheme("main_theme") }
+    val MAP: () -> Theme = { MapTheme() }
+    val BATTLE: () -> Theme = { BattleTheme() }
 
 }
 
@@ -18,7 +20,7 @@ interface Theme : Disposable {
 
     fun init(audioInterface: AudioInterface)
     fun start()
-    fun update()
+    fun update(data: ThemeData)
     fun end()
     fun setVolume(volume: Float)
 
@@ -32,7 +34,7 @@ class SilentTheme : Theme {
     override fun start() {
     }
 
-    override fun update() {
+    override fun update(data: ThemeData) {
     }
 
     override fun setVolume(volume: Float) {
@@ -63,7 +65,7 @@ class SimpleTheme(
         streamable.play()
     }
 
-    override fun update() {
+    override fun update(data: ThemeData) {
         streamable.update()
     }
 
@@ -103,7 +105,7 @@ class MapTheme : Theme, ResourceBorrower {
         streamable.play()
     }
 
-    override fun update() {
+    override fun update(data: ThemeData) {
         streamable.update()
     }
 
@@ -118,5 +120,140 @@ class MapTheme : Theme, ResourceBorrower {
     override fun dispose() {
         streamable.dispose()
     }
+
+}
+
+class BattleTheme : Theme, ResourceBorrower {
+
+    private val mainFile =
+        FortyFive.resourceManager.forceGet<File>(this, FortyFive.gameLifetime, "encounter_theme_main")
+    private val pauseFile =
+        FortyFive.resourceManager.forceGet<File>(this, FortyFive.gameLifetime, "encounter_theme_pause")
+    private val lowHpFile =
+        FortyFive.resourceManager.forceGet<File>(this, FortyFive.gameLifetime, "encounter_theme_low_hp")
+
+    private lateinit var streamable: SynchronizedStreamableAudio
+
+    private val mainIndex = 0
+    private val pauseIndex = 1
+    private val lowHpIndex = 2
+
+    private var paused: Boolean = false
+
+    override fun init(audioInterface: AudioInterface) {
+        streamable = audioInterface.createSynchronizedAudioStream(
+            listOf(mainFile, pauseFile, lowHpFile)
+        )
+        streamable.setVolumeFor(pauseIndex, 0f)
+        streamable.setVolumeFor(lowHpIndex, 0f)
+    }
+
+    override fun start() {
+        streamable.looping = true
+        streamable.play()
+    }
+
+    override fun update(data: ThemeData) {
+        streamable.update()
+        val newPaused = data.getData(ThemeDataPoints.PAUSED) ?: false
+        when {
+            paused == newPaused -> {}
+            newPaused -> {
+                paused = true
+                streamable.setVolumeFor(mainIndex, 0f)
+                streamable.setVolumeFor(pauseIndex, 1f)
+            }
+            !newPaused -> {
+                paused = false
+                streamable.setVolumeFor(mainIndex, 1f)
+                streamable.setVolumeFor(pauseIndex, 0f)
+            }
+        }
+        val healthRatio = data.getData(ThemeDataPoints.HEALTH_RATIO) ?: 1f
+        if (healthRatio <= lowHealthFadeBegin) {
+            val adjRatio = healthRatio - lowHealthFadeStop
+            var volume = adjRatio / (lowHealthFadeBegin - lowHealthFadeStop)
+            volume = 1f - volume
+            volume = volume.between(0f, 1f)
+            streamable.setVolumeFor(lowHpIndex, volume)
+        }
+    }
+
+    override fun setVolume(volume: Float) {
+        streamable.setVolume(volume)
+    }
+
+    override fun end() {
+        streamable.stop()
+    }
+
+    override fun dispose() {
+        streamable.dispose()
+    }
+
+    companion object {
+        private const val lowHealthFadeBegin: Float = 0.4f
+        private const val lowHealthFadeStop: Float = 0.2f
+    }
+}
+
+
+data class ThemeDataPoint<T : Any>(
+    val name: String,
+    val dataClass: KClass<T>,
+    val initialValue: T
+) {
+
+    override fun equals(other: Any?): Boolean = this === other
+
+    override fun hashCode(): Int = name.hashCode() * dataClass.hashCode()
+
+    override fun toString(): String = name
+}
+
+class ThemeDataEntry<T : Any>(
+    val dataPoint: ThemeDataPoint<T>,
+    val audioThread: AudioThread
+) {
+
+    fun set(value: T) {
+        audioThread.sendMessage(AudioThreadMessage.ThemeDataPointChanged(dataPoint, value))
+    }
+
+    fun reset() {
+        set(dataPoint.initialValue)
+    }
+}
+
+class ThemeData {
+
+    private val data: MutableMap<ThemeDataPoint<*>, Any> = mutableMapOf()
+
+    fun setData(dataPoint: ThemeDataPoint<*>, value: Any) {
+        data.putIfAbsent(dataPoint, dataPoint.initialValue)
+        require(dataPoint.dataClass.isInstance(value)) {
+            "Cant set value '$value' for dataPoint '$dataPoint', expected class: ${dataPoint.dataClass.simpleName}" +
+                    " is: ${value::class.simpleName}"
+        }
+        data[dataPoint] = value
+    }
+
+    inline fun <reified T : Any> getData(dataPoint: ThemeDataPoint<T>): T? = getData(dataPoint, T::class)
+
+    fun <T : Any> getData(dataPoint: ThemeDataPoint<T>, genericClass: KClass<T>): T? {
+        val value = data[dataPoint] ?: return null
+        require(dataPoint.dataClass.isInstance(value)) {
+            "Cant get dataPoint '$dataPoint' with type ${genericClass.simpleName}, " +
+                    "required: ${dataPoint.dataClass.simpleName}"
+        }
+        return dataPoint.dataClass.cast(value)
+    }
+}
+
+
+object ThemeDataPoints {
+
+    val PAUSED = ThemeDataPoint("paused", Boolean::class, false)
+    val HEALTH_RATIO = ThemeDataPoint("health_ratio", Float::class, 1f)
 
 }

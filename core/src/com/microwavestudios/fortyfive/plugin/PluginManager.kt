@@ -90,6 +90,7 @@ class PluginManager {
             val endPoints = onj.getOr<OnjObject?>("endPoints", null)
             val ffListeners = endPoints?.getOr<OnjArray?>("FFListener", null)?.value?.map { it.value as String }
             val enemyExtensionPoints = endPoints?.getOr<OnjArray?>("EnemyExtensionPoint", null)?.value?.map { it.value as String }
+            val screenBuilderExtensionPoints = endPoints?.getOr<OnjArray?>("ScreenBuilderExtensionPoint", null)?.value?.map { it.value as String }
             return Plugin(
                 name,
                 onj.get<String>("title"),
@@ -99,7 +100,8 @@ class PluginManager {
                 pluginConfig,
                 jarFile,
                 ffListeners,
-                enemyExtensionPoints
+                enemyExtensionPoints,
+                screenBuilderExtensionPoints,
             )
         } catch (e: OnjParserException) {
             FortyFive.logger.warn(logTag, "Failed to load plugin in directory: '${parentDir.name}'")

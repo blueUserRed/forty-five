@@ -46,6 +46,8 @@ class AudioThread(
 
     private val themeTimeline: Timeline = Timeline()
 
+    private val themeData: ThemeData = ThemeData()
+
     init {
         activeThemes.add(currentTheme!!)
         themeTimeline.startTimeline()
@@ -87,18 +89,21 @@ class AudioThread(
         }
     }
 
-    private fun handleMessage(message: AudioThreadMessage) {
-        when (message) {
-            is AudioThreadMessage.StreamAudioOnce -> streamAudioOnce(message)
-            is AudioThreadMessage.PlaySoundOnce -> playSoundOnce(message)
-            is AudioThreadMessage.VolumeChanged -> volumeChanged(message)
-            is AudioThreadMessage.ChangeTheme -> changeTheme(message)
-        }
+    private fun handleMessage(message: AudioThreadMessage) = when (message) {
+        is AudioThreadMessage.StreamAudioOnce -> streamAudioOnce(message)
+        is AudioThreadMessage.PlaySoundOnce -> playSoundOnce(message)
+        is AudioThreadMessage.VolumeChanged -> volumeChanged(message)
+        is AudioThreadMessage.ChangeTheme -> changeTheme(message)
+        is AudioThreadMessage.ThemeDataPointChanged -> themeDataPointChanged(message)
+    }
+
+    private fun themeDataPointChanged(message: AudioThreadMessage.ThemeDataPointChanged) {
+        themeData.setData(message.dataPoint, message.data)
     }
 
     private fun changeTheme(message: AudioThreadMessage.ChangeTheme) {
         val timeline = Timeline.later {
-            val duration = 3_000
+            val duration = message.transitionDuration
             var startTime = 0L
             val oldTheme = currentTheme!!
             currentTheme = null
@@ -117,8 +122,8 @@ class AudioThread(
                 val fractionPassed = (timePassed.toFloat() / duration.toFloat()).between(0f, 1f)
                 oldTheme.setVolume((1f - fractionPassed) * musicVolume * masterVolume)
                 newTheme.setVolume(fractionPassed * musicVolume * masterVolume)
-                oldTheme.update()
-                newTheme.update()
+                oldTheme.update(themeData)
+                newTheme.update(themeData)
                 fractionPassed.epsilonEquals(1f)
             }
             action {
@@ -179,7 +184,7 @@ class AudioThread(
     }
 
     private fun update() {
-        currentTheme?.update()
+        currentTheme?.update(themeData)
         themeTimeline.updateTimeline()
         streamOnce.iterateRemoving { (streamable, _), remover ->
             streamable.update()
@@ -251,7 +256,9 @@ sealed class AudioThreadMessage {
         val soundVolume: Float,
     ) : AudioThreadMessage()
 
-    class ChangeTheme(val theme: Theme) : AudioThreadMessage()
+    class ChangeTheme(val theme: Theme, val transitionDuration: Int) : AudioThreadMessage()
+
+    class ThemeDataPointChanged(val dataPoint: ThemeDataPoint<*>, val data: Any) : AudioThreadMessage()
 
     companion object {
         private val audioFileBorrower = object : ResourceBorrower {}
