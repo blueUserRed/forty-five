@@ -35,16 +35,16 @@ import kotlin.system.exitProcess
 class TestLauncher {
 
     val gameControllerTests: Array<GameControllerTest> = arrayOf(
-//        BasicEncounterTest(),
-//        AfterlifeTest(),
-//        StatusEffectTest(),
-//        TemporaryBehaviourTest(),
-//        TalismanBulletAndGoldNuggetTest(),
+        BasicEncounterTest(),
+        AfterlifeTest(),
+        StatusEffectTest(),
+        TemporaryBehaviourTest(),
+        TalismanBulletAndGoldNuggetTest(),
     )
 
     val fullGameTests: Array<FullGameTest> = arrayOf(
 //        ShopFullGameTest(),
-        EncounterFullGameTest(),
+//        EncounterFullGameTest(),
     )
 
     fun run() {

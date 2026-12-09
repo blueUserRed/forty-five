@@ -28,6 +28,7 @@ var enemy = {
     inherentScale: float,
     shadowScale: float,
     actions: action[],
+    passives?: StatusEffect[],
 };
 
 enemies: enemy[],

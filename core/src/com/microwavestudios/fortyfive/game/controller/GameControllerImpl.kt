@@ -170,6 +170,10 @@ class GameControllerImpl(
         updateReserves(Config.baseReserves)
         appendMainTimeline(Timeline.timeline {
             delay(300)
+            allEnemies
+                .map { it.setup(controller) }
+                .collectTimeline()
+                .let { include(it) }
             updateReserves(currentTurnStartReserves())
             action { chooseEnemyActions() }
             later {

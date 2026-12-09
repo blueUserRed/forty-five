@@ -145,6 +145,7 @@ var pyros = [
         texture: "enemy_pyro",
         inherentScale: 0.7,
         shadowScale: 1.0,
+        passives: [ heatRepellent() ],
         actions: [
             {
                 weight: 12#actionVal,
@@ -154,13 +155,6 @@ var pyros = [
                 weight: 4#actionVal,
                 action: action_parryableBurning(8, 12),
                 overrideTitle: "Pyro-dmg"
-            },
-            {
-                weight: 4#actionVal,
-                action: action_passiveEffect(heatRepellent()),
-                overrideTitle: "Heat Repellent",
-                overrideDescription: "The enemy gives itself $status$HEAT REPELLENT$status$ for the remainder of the encounter",
-                maxExecutions: 1
             },
             {
                 weight: 8#actionVal,
@@ -176,6 +170,7 @@ var pyros = [
         texture: "enemy_pyro",
         inherentScale: 0.7,
         shadowScale: 1.0,
+        passives: [ heatRepellent() ],
         actions: [
             {
                 weight: 9#actionVal,
@@ -206,13 +201,6 @@ var pyros = [
                 maxExecutions: 2
             },
             {
-                weight: 4#actionVal,
-                action: action_passiveEffect(heatRepellent()),
-                overrideTitle: "Heat Repellent",
-                overrideDescription: "The enemy gives itself $status$HEAT REPELLENT$status$ for the remainder of the encounter",
-                maxExecutions: 1
-            },
-            {
                 weight: 8#actionVal,
                 action: action_givePlayerStatus(burningPlayer(4#val, 0.5, false)),
                 overrideTitle: "You get Burning!",
@@ -229,6 +217,7 @@ var witches = [
         inherentScale: 1.0,
         shadowScale: 0.8,
         baseHealth: 50,
+        passives: [ wardOfTheWitch() ],
         actions: [
             {
                 weight: 8#actionVal,
@@ -253,12 +242,6 @@ var witches = [
                 ),
                 overrideSecondaryIcon: "scaling_damage_witch_icon"
             },
-            {
-                weight: 4#actionVal,
-                action: action_passiveEffect(wardOfTheWitch()),
-                overrideTitle: "Ward of the Witch",
-                overrideDescription: "The enemy gives itself $status$WARD OF THE WITCH$status$ for the next turn",
-            },
         ]
     },
     {
@@ -268,6 +251,7 @@ var witches = [
         inherentScale: 1.0,
         shadowScale: 0.8,
         baseHealth: 90,
+        passives: [ wardOfTheWitch() ],
         actions: [
             {
                 weight: 8#actionVal,
@@ -292,12 +276,6 @@ var witches = [
                 ),
                 overrideSecondaryIcon: "scaling_damage_witch_icon"
             },
-            {
-                weight: 4#actionVal,
-                action: action_passiveEffect(wardOfTheWitch()),
-                overrideTitle: "Ward of the Witch",
-                overrideDescription: "The enemy gives itself $status$WARD OF THE WITCH$status$ for the next turn",
-            },
         ]
     },
 ];
@@ -310,6 +288,7 @@ var fangs = [
         inherentScale: 0.8,
         shadowScale: 1.3,
         baseHealth: 45,
+        passives: [ poisonImmunity(1#val, true) ],
         actions: [
             {
                 weight: 5#actionVal,
@@ -318,13 +297,6 @@ var fangs = [
             {
                 weight: 3#actionVal,
                 action: action_shield(7, 10)
-            },
-            {
-                weight: 6#actionVal,
-                action: action_passiveEffect(poisonImmunity(1#val, true)),
-                overrideTitle: "Poison Immunity",
-                overrideDescription: "The enemy gives itself $status$POISON IMMUNITY$status$ for the remainder of the encounter",
-                maxExecutions: 1
             },
             {
                 weight: 7#actionVal,
@@ -343,6 +315,7 @@ var fangs = [
         inherentScale: 0.8,
         shadowScale: 1.3,
         baseHealth: 80,
+        passives: [ poisonImmunity(1#val, true) ],
         actions: [
             {
                 weight: 8#actionVal,
@@ -351,13 +324,6 @@ var fangs = [
             {
                 weight: 4#actionVal,
                 action: action_shield(9, 13)
-            },
-            {
-                weight: 6#actionVal,
-                action: action_passiveEffect(poisonImmunity(1#val, true)),
-                overrideTitle: "Poison Immunity",
-                overrideDescription: "The enemy gives itself $status$POISON IMMUNITY$status$ for the remainder of the encounter",
-                maxExecutions: 1
             },
             {
                 weight: 5#actionVal,
@@ -379,6 +345,7 @@ var scarecrows = [
         inherentScale: 0.9,
         shadowScale: 0.6,
         baseHealth: 40,
+        passives: [ deterringAura() ],
         actions: [
             {
                 weight: 6#actionVal,
@@ -386,16 +353,9 @@ var scarecrows = [
             },
             {
                 weight: 5#actionVal,
-                action: action_passiveEffect(ominous(2#val, 1#val, false)),
+                action: action_giveEffectSelf(ominous(2#val, 1#val, false)),
                 overrideTitle: "Ominous",
                 overrideDescription: "The enemy gives itself $status$OMINOUS$status$",
-            },
-            {
-                weight: 3#actionVal,
-                action: action_passiveEffect(deterringAura()),
-                maxExecutions: 1,
-                overrideTitle: "Deterring Aura",
-                overrideDescription: "The enemy gives itself $status$DETERRING AURA$status$ for the remainder of the encounter",
             },
             {
                 weight: 4#actionVal,
@@ -410,6 +370,7 @@ var scarecrows = [
         inherentScale: 0.9,
         shadowScale: 0.6,
         baseHealth: 80,
+        passives: [ deterringAura() ],
         actions: [
             {
                 weight: 10#actionVal,
@@ -417,16 +378,10 @@ var scarecrows = [
             },
             {
                 weight: 3#actionVal,
-                action: action_passiveEffect(ominous(2#val, 1#val, true)),
+                action: action_giveEffectSelf(ominous(2#val, 1#val, true)),
                 overrideTitle: "Ominous",
                 overrideDescription: "The enemy gives itself $status$OMINOUS$status$ for the remainder of the encounter",
                 maxExecutions: 1,
-            },
-            {
-                weight: 4#actionVal,
-                action: action_passiveEffect(deterringAura()),
-                overrideTitle: "Deterring Aura",
-                overrideDescription: "The enemy gives itself $status$DETERRING AURA$status$ for the next turn",
             },
             {
                 weight: 4#actionVal,

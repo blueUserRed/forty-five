@@ -206,7 +206,7 @@ abstract class GameControllerTest {
                 )
             }
             val brain = EnemyBrain(actions)
-            val enemy = Enemy("ScriptedEnemy-$enemyCounter", 1f, 1f, "enemy_outlaw", health, brain)
+            val enemy = Enemy("ScriptedEnemy-$enemyCounter", 1f, 1f, "enemy_outlaw", health, listOf(), brain)
             enemyCounter++
             enemy
         }

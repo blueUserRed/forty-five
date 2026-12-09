@@ -1142,8 +1142,8 @@ object GameNamespace {
     )
 
     @RegisterOnjFunction(schema = "use Game; params: [StatusEffect]")
-    fun action_passiveEffect(statusEffect: OnjStatusEffect): OnjEnemyAction = OnjEnemyAction(
-        EnemyAction.PassiveAction(statusEffect.value, null)
+    fun action_giveEffectSelf(statusEffect: OnjStatusEffect): OnjEnemyAction = OnjEnemyAction(
+        EnemyAction.GiveEffectSelf(statusEffect.value, null)
     )
 
     @RegisterOnjFunction(schema = "use Game; params: [StatusEffect]")

@@ -331,7 +331,7 @@ abstract class EnemyAction(protected val data: EnemyActionData?) {
         override fun copy(data: EnemyActionData?): EnemyAction = GivePlayerCard(card, data)
     }
 
-    class PassiveAction(val statusEffect: StatusEffectCreator, data: EnemyActionData?) : EnemyAction(data) {
+    class GiveEffectSelf(val statusEffect: StatusEffectCreator, data: EnemyActionData?) : EnemyAction(data) {
 
         override val defaultTitle: String = ""
         override val defaultDescription: String = ""
@@ -351,7 +351,7 @@ abstract class EnemyAction(protected val data: EnemyActionData?) {
             include(controller.tryApplyStatusEffectToEnemyTimeline(effect, enemy))
         }
 
-        override fun copy(data: EnemyActionData?): EnemyAction = PassiveAction(statusEffect, data)
+        override fun copy(data: EnemyActionData?): EnemyAction = GiveEffectSelf(statusEffect, data)
 
     }
 
