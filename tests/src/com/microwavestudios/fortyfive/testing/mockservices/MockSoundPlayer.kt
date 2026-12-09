@@ -3,7 +3,10 @@ package com.microwavestudios.fortyfive.testing.mockservices
 import com.microwavestudios.fortyfive.resources.ResourceHandle
 import com.microwavestudios.fortyfive.screen.IScreen
 import com.microwavestudios.fortyfive.audio.ISoundPlayer
-import com.microwavestudios.fortyfive.audio.SoundPlayer
+import com.microwavestudios.fortyfive.audio.Theme
+import com.microwavestudios.fortyfive.audio.ThemeDataEntry
+import com.microwavestudios.fortyfive.audio.ThemeDataPoint
+import com.microwavestudios.fortyfive.utils.Lifetime
 
 class MockSoundPlayer : ISoundPlayer {
 
@@ -15,7 +18,7 @@ class MockSoundPlayer : ISoundPlayer {
     }
 
     override fun changeTheme(
-        theme: SoundPlayer.Theme,
+        themeCreator: () -> Theme,
         transitionDuration: Int
     ) {
     }
@@ -25,7 +28,8 @@ class MockSoundPlayer : ISoundPlayer {
 
     override fun playSoundOnce(
         soundHandle: ResourceHandle,
-        screen: IScreen
+        screen: IScreen,
+        keepCached: Lifetime
     ) {
     }
 
@@ -38,6 +42,15 @@ class MockSoundPlayer : ISoundPlayer {
     ) {
     }
 
+    override fun <T : Any> createThemeEntry(dataPoint: ThemeDataPoint<T>): ThemeDataEntry<T> = object : ThemeDataEntry<T> {
+        override fun set(value: T) {
+        }
+
+        override fun reset() {
+        }
+    }
+
     override fun end() {
     }
+
 }

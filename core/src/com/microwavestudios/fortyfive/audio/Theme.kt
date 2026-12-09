@@ -10,13 +10,15 @@ import kotlin.reflect.cast
 
 object Themes {
 
-    val TITLE: () -> Theme = { SimpleTheme("main_theme") }
+    val TITLE: () -> Theme = { SimpleTheme("Title", "main_theme") }
     val MAP: () -> Theme = { MapTheme() }
     val BATTLE: () -> Theme = { BattleTheme() }
 
 }
 
 interface Theme : Disposable {
+
+    val name: String
 
     fun init(audioInterface: AudioInterface)
     fun start()
@@ -26,7 +28,16 @@ interface Theme : Disposable {
 
 }
 
-class SilentTheme : Theme {
+abstract class BaseTheme : Theme {
+
+    override fun equals(other: Any?): Boolean = other is Theme && name == other.name
+
+    override fun hashCode(): Int = name.hashCode()
+}
+
+class SilentTheme : BaseTheme() {
+
+    override val name: String = "silent"
 
     override fun init(audioInterface: AudioInterface) {
     }
@@ -48,8 +59,9 @@ class SilentTheme : Theme {
 }
 
 class SimpleTheme(
+    override val name: String,
     private val musicHandle: String
-) : Theme, ResourceBorrower {
+) : BaseTheme(), ResourceBorrower {
 
     private val file =
         FortyFive.resourceManager.forceGet<File>(this, FortyFive.gameLifetime, musicHandle)
@@ -83,7 +95,9 @@ class SimpleTheme(
 
 }
 
-class MapTheme : Theme, ResourceBorrower {
+class MapTheme : BaseTheme(), ResourceBorrower {
+
+    override val name: String = "Map"
 
     private val bassFile =
         FortyFive.resourceManager.forceGet<File>(this, FortyFive.gameLifetime, "map_theme_bass")
@@ -123,7 +137,9 @@ class MapTheme : Theme, ResourceBorrower {
 
 }
 
-class BattleTheme : Theme, ResourceBorrower {
+class BattleTheme : BaseTheme(), ResourceBorrower {
+
+    override val name: String = "Battle"
 
     private val mainFile =
         FortyFive.resourceManager.forceGet<File>(this, FortyFive.gameLifetime, "encounter_theme_main")
@@ -211,17 +227,25 @@ data class ThemeDataPoint<T : Any>(
     override fun toString(): String = name
 }
 
-class ThemeDataEntry<T : Any>(
-    val dataPoint: ThemeDataPoint<T>,
-    val audioThread: AudioThread
-) {
+interface ThemeDataEntry<T : Any> {
+    fun set(value: T)
+    fun reset()
 
-    fun set(value: T) {
-        audioThread.sendMessage(AudioThreadMessage.ThemeDataPointChanged(dataPoint, value))
-    }
+    companion object {
 
-    fun reset() {
-        set(dataPoint.initialValue)
+        fun <T : Any> create(
+            dataPoint: ThemeDataPoint<T>,
+            audioThread: AudioThread
+        ) = object : ThemeDataEntry<T> {
+
+            override fun set(value: T) {
+                audioThread.sendMessage(AudioThreadMessage.ThemeDataPointChanged(dataPoint, value))
+            }
+
+            override fun reset() {
+                set(dataPoint.initialValue)
+            }
+        }
     }
 }
 

@@ -174,24 +174,28 @@ object FortyFive : Game() {
     }
 
     override fun render() {
+        val frameBudget = 1000 / 60
+        val time = TimeUtils.millis()
+
         screenManager.update()
-        val renderTime = measureTimeMillis {
-            pluginManager.renderListeners()
-            timedCallbacks.iterateRemoving { (callback, time), remove ->
-                if (TimeUtils.millis() < time) return@iterateRemoving
-                callback()
-                remove()
-            }
-            mainThreadTasks.forEach { (task, promise) ->
-                val result = task()
-                @Suppress("UNCHECKED_CAST")
-                (promise as Promise<Any?>).resolve(result)
-                mainThreadTasks.remove(task)
-            }
-            currentScreen?.update(Gdx.graphics.deltaTime)
-            currentRenderPipeline?.render(Gdx.graphics.deltaTime)
+        pluginManager.renderListeners()
+        timedCallbacks.iterateRemoving { (callback, time), remove ->
+            if (TimeUtils.millis() < time) return@iterateRemoving
+            callback()
+            remove()
         }
-        renderTimes[(renderCounter % renderTimes.size).toInt()] = renderTime.toInt()
+        mainThreadTasks.forEach { (task, promise) ->
+            val now = TimeUtils.millis()
+            if (now - time >= frameBudget) return@forEach
+            val result = task()
+            @Suppress("UNCHECKED_CAST")
+            (promise as Promise<Any?>).resolve(result)
+            mainThreadTasks.remove(task)
+        }
+        currentScreen?.update(Gdx.graphics.deltaTime)
+        currentRenderPipeline?.render(Gdx.graphics.deltaTime)
+
+        renderTimes[(renderCounter % renderTimes.size).toInt()] = (TimeUtils.millis() - time).toInt()
         renderCounter++
     }
 

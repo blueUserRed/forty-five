@@ -162,8 +162,9 @@ class EncounterFullGameTest : FullGameTest() {
         waitForNextScreen()
         waitUntilScreenIsLoaded()
         assertOnScreen("titleScreen")
+        delay(200)
         moveMouseToNamedActor("title-screen-option-Start")
-        delay(10)
+        delay(50)
         leftClick()
         waitForNextScreen()
         waitUntilScreenIsLoaded()
@@ -183,7 +184,7 @@ class EncounterFullGameTest : FullGameTest() {
         leftClick()
         waitForNextScreen()
         waitUntilScreenIsLoaded()
-        assertOnScreen("gameScreen")
+        assertOnScreen("encounterScreen")
     }
 
     private fun TimelineBuilderDSL.waitUntilUiIsFree(controller: GameControllerImpl) {

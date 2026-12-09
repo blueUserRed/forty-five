@@ -103,6 +103,7 @@ class AudioThread(
 
     private fun changeTheme(message: AudioThreadMessage.ChangeTheme) {
         val timeline = Timeline.later {
+            if (message.theme == currentTheme) return@later
             val duration = message.transitionDuration
             var startTime = 0L
             val oldTheme = currentTheme!!

@@ -9,6 +9,7 @@ import com.microwavestudios.fortyfive.screen.screenBuilder.ScreenCreator
 import com.microwavestudios.fortyfive.utils.Timeline
 import kotlin.reflect.KClass
 import kotlin.reflect.KVisibility
+import kotlin.system.measureTimeMillis
 
 /**
  * manages what screen is active and which screen comes next

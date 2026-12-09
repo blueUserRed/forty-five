@@ -1,9 +1,8 @@
 package com.microwavestudios.fortyfive.testing.mockservices
 
-import com.microwavestudios.fortyfive.plugin.ManagedPlugin
+import com.microwavestudios.fortyfive.plugin.Plugin
 import com.microwavestudios.fortyfive.profile.GlobalSave
 import com.microwavestudios.fortyfive.profile.IGlobalSave
-import com.microwavestudios.fortyfive.testing.notAvailableInMock
 
 class MockGlobalSave(val data: GlobalSave.GlobalSaveData) : IGlobalSave {
 
@@ -51,11 +50,11 @@ class MockGlobalSave(val data: GlobalSave.GlobalSaveData) : IGlobalSave {
     override fun write() {
     }
 
-    override fun verifyPluginSaveData(plugin: ManagedPlugin)  {
+    override fun verifyPluginSaveData(plugin: Plugin) {
     }
 
     override fun getPluginSaveData(name: String): GlobalSave.PluginSaveData {
-        return GlobalSave.PluginSaveData(name, true, false, null)
+        return GlobalSave.PluginSaveData(name, true, false, null, null)
     }
 
     override fun setPluginActivation(name: String, active: Boolean) {

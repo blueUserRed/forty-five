@@ -5,6 +5,7 @@ import com.badlogic.gdx.Gdx
 import com.badlogic.gdx.backends.lwjgl.LwjglFiles
 import com.badlogic.gdx.backends.lwjgl3.Lwjgl3Application
 import com.badlogic.gdx.backends.lwjgl3.Lwjgl3ApplicationConfiguration
+import com.microwavestudios.fortyfive.audio.AlAudioInterface
 import com.microwavestudios.fortyfive.encounterTests.AfterlifeTest
 import com.microwavestudios.fortyfive.encounterTests.BasicEncounterTest
 import com.microwavestudios.fortyfive.encounterTests.StatusEffectTest
@@ -129,6 +130,7 @@ class TestLauncher {
 
     fun runGameControllerTests(testLogDir: File?): Map<String, String?> {
         val profileManager = MockProfileManager()
+        FortyFive.audioInterface = AlAudioInterface()
         FortyFive.init()
         FortyFive.overrideGlobalsForTest(MockSoundPlayer(), profileManager)
 
@@ -181,8 +183,8 @@ class TestLauncher {
                     inputProcessorProvider = inputInterceptorProvider,
                     mockGlobalSave = MockGlobalSave(test.globalSaveData())
                 )
-                FortyFive.soundPlayer.masterVolume = 0f
                 FortyFive.init()
+                FortyFive.soundPlayer.masterVolume = 0f
                 testLogDir?.let { logDir ->
                     val logFile = File("${logDir.canonicalPath}/${test.name}.log")
                     fileLoggerHandle = FortyFive.logger.addOutput(PrintStream(logFile), true)

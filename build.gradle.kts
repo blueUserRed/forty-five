@@ -54,7 +54,7 @@ project(":desktop") {
     val gdxVersion = rootProject.extra["gdxVersion"]
     val gdxControllersVersion = rootProject.extra["gdxControllersVersion"]
     dependencies {
-        implementation(project(":core"))
+        api(project(":core"))
         api("com.badlogicgames.gdx:gdx-backend-lwjgl3:$gdxVersion")
         api("com.badlogicgames.gdx:gdx-platform:$gdxVersion:natives-desktop")
         implementation("com.badlogicgames.gdx:gdx-freetype-platform:$gdxVersion:natives-desktop")
@@ -88,7 +88,7 @@ project(":tests") {
     dependencies {
         implementation("org.jetbrains.kotlin:kotlin-reflect:1.8.0")
         dependencies {
-            implementation(project(":core"))
+            implementation(project(":desktop"))
 
             api("com.badlogicgames.gdx:gdx-backend-lwjgl3:$gdxVersion")
             api("com.badlogicgames.gdx:gdx-platform:$gdxVersion:natives-desktop")

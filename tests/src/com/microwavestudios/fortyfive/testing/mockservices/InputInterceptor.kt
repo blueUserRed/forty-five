@@ -36,6 +36,13 @@ class InputInterceptor : InputProcessor {
         button: Int
     ): Boolean = false
 
+    override fun touchCancelled(
+        screenX: Int,
+        screenY: Int,
+        pointer: Int,
+        button: Int
+    ): Boolean = false
+
     override fun touchDragged(screenX: Int, screenY: Int, pointer: Int): Boolean = false
 
     override fun mouseMoved(screenX: Int, screenY: Int): Boolean = false

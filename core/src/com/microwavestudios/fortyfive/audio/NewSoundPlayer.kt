@@ -145,7 +145,7 @@ class NewSoundPlayer(private val audioThread: AudioThread) : ISoundPlayer, Resou
     }
 
     override fun <T : Any> createThemeEntry(dataPoint: ThemeDataPoint<T>): ThemeDataEntry<T> =
-        ThemeDataEntry(dataPoint, audioThread)
+        ThemeDataEntry.create(dataPoint, audioThread)
 
     override fun end() {
     }
