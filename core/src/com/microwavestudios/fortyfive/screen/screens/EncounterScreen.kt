@@ -437,50 +437,6 @@ class EncounterScreen : ScreenCreator(), EncounterScreenOffsetProvider {
     }
 
     private fun CustomGroup.actionIndicator(enemy: Enemy) = box {
-
-        fun showAction(
-            text: () -> String?,
-            iconHandle: String,
-            secondaryIconHandle: String?
-        ) {
-            image {
-                backgroundHandle = iconHandle
-                width = 45f
-                height = 45f
-            }
-
-            if (secondaryIconHandle != null) image {
-                backgroundHandle = secondaryIconHandle
-                width = 30f
-                height = 30f
-            }
-
-            group {
-                height = 40f
-                backgroundHandle = "wood_box"
-                touchable = Touchable.disabled
-                var curText: String? = text()
-                val label = advancedText("roadgeek", Colors.FortyWhite, 23) {
-                    relativeHeight(58f)
-                    setRawText(curText ?: "", DetailDescriptionHandler.allTextEffects)
-                    centerX()
-                    centerY()
-                    wrap = false
-                    touchable = Touchable.disabled
-                    syncWidth()
-                }
-                isVisible = curText != null && curText != ""
-                onLayoutAndNow { width = (label.width + 25).coerceAtLeast(40f) }
-                onUpdate {
-                    val newText = text()
-                    if (newText == curText) return@onUpdate
-                    isVisible = curText != null && curText != ""
-                    curText = newText
-                    label.setRawText(curText ?: "", DetailDescriptionHandler.allTextEffects)
-                }
-            }
-        }
-
         relativeWidth(100f)
         animateUpAndDownSinus(
             method = AnimatedActor.AnimationMethod.DRAW_OFFSET,
@@ -489,8 +445,9 @@ class EncounterScreen : ScreenCreator(), EncounterScreenOffsetProvider {
         )
         flexDirection = FlexDirection.ROW
         horizontalAlign = CustomAlign.CENTER
-        verticalAlign = CustomAlign.CENTER
-        height = 50f
+        verticalAlign = CustomAlign.END
+        height = 90f
+        debug()
         touchable = Touchable.enabled
         bindDetailToInputState(GameInputs.States.focused)
         enemy.enemyEvents.watchFor<Enemy.EnemyActionChangedEvent> { event ->
@@ -509,13 +466,9 @@ class EncounterScreen : ScreenCreator(), EncounterScreenOffsetProvider {
                 subtexts = { DetailDescriptionHandler.extractAllExtraDescriptions(text()) }
             )
             when (val nextAction = event.nextAction) {
-                is NextEnemyAction.ShownEnemyAction -> showAction(
-                    { nextAction.action.indicatorText },
-                    nextAction.action.icon,
-                    nextAction.action.secondaryIcon
-                )
+                is NextEnemyAction.ShownEnemyAction -> nextAction.action.buildShownActionIndicator()
+                is NextEnemyAction.HiddenEnemyAction -> nextAction.action.buildHiddenActionIndicator()
                 is NextEnemyAction.None -> {}
-                is NextEnemyAction.HiddenEnemyAction -> showAction({ "?" },  "unknown_icon", null)
             }
         }
     }

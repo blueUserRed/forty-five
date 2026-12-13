@@ -5,6 +5,7 @@ import com.microwavestudios.fortyfive.onjNamespaces.OnjEnemyPredicate
 import com.microwavestudios.fortyfive.resources.ResourceHandle
 import com.microwavestudios.fortyfive.utils.*
 import onj.value.OnjArray
+import onj.value.OnjNamedObject
 import onj.value.OnjObject
 
 class EnemyBrain(
@@ -26,7 +27,7 @@ class EnemyBrain(
             .zipToFirst { it.weight }
             .weightedRandom(controller.random)
         val data = EnemyAction.EnemyActionData(
-            variant.hidden,
+            false,
             difficulty,
             enemy,
             controller,
@@ -35,11 +36,21 @@ class EnemyBrain(
             winner.overrideIcon,
             winner.overrideSecondaryIcon
         )
-        val action = winner.action.copy(data)
-        return if (variant.hidden) {
-            NextEnemyAction.HiddenEnemyAction(action)
-        } else {
-            NextEnemyAction.ShownEnemyAction(action)
+        return when (variant) {
+            is EnemyActionVariant.Normal -> {
+                val action = winner.action.copy(data)
+                NextEnemyAction.ShownEnemyAction(action)
+            }
+            is EnemyActionVariant.Hidden -> {
+                val data = data.copy(isHidden = true)
+                val action = winner.action.copy(data)
+                NextEnemyAction.HiddenEnemyAction(action)
+            }
+            is EnemyActionVariant.DamageHybrid -> {
+                val hybridAction = winner.action.copy(data)
+                val action = EnemyAction.DamageHybrid(variant.min, variant.max, variant.piercing, hybridAction, data)
+                NextEnemyAction.ShownEnemyAction(action)
+            }
         }
     }
 
@@ -56,10 +67,29 @@ class EnemyBrain(
         val overrideSecondaryIcon: ResourceHandle?
     )
 
-    data class EnemyActionVariant(
-        val weight: Int,
-        val hidden: Boolean
-    )
+
+
+    sealed class EnemyActionVariant(val weight: Int) {
+
+        class Normal(weight: Int) : EnemyActionVariant(weight)
+        class Hidden(weight: Int) : EnemyActionVariant(weight)
+        class DamageHybrid(weight: Int, val min: Int, val max: Int, val piercing: Boolean) : EnemyActionVariant(weight)
+
+        companion object {
+
+            fun fromOnj(obj: OnjNamedObject): EnemyActionVariant = when (obj.name) {
+                "Normal" -> Normal(obj.get<Long>("weight").toInt())
+                "Hidden" -> Hidden(obj.get<Long>("weight").toInt())
+                "DmgHybrid" -> DamageHybrid(
+                    obj.get<Long>("weight").toInt(),
+                    obj.get<Long>("min").toInt(),
+                    obj.get<Long>("max").toInt(),
+                    obj.get<Boolean>("isPiercing")
+                )
+                else -> illegalState("Unknown EnemyActionVariant '${obj.name}'")
+            }
+        }
+    }
 
     companion object {
 
@@ -78,9 +108,9 @@ class EnemyBrain(
                     ?: listOf()
 
                 val variants = obj.getOr<OnjArray?>("variants", null)?.value?.map {
-                    it as OnjObject
-                    EnemyActionVariant(it.get<Long>("weight").toInt(), it.get<Boolean>("hidden"))
-                } ?: listOf(EnemyActionVariant(1, false))
+                    it as OnjNamedObject
+                    EnemyActionVariant.fromOnj(it)
+                } ?: listOf(EnemyActionVariant.Normal(1))
 
                 EnemyActionOption(
                     action,
