@@ -21,6 +21,13 @@ $EnemyActionVariant {
         isPiercing: boolean
     }
 
+    $DmgCombo {
+        weight: int,
+        min: int,
+        max: int,
+        isPiercing: boolean
+    }
+
 }
 
 var action = {

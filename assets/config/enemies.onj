@@ -194,15 +194,8 @@ var pyros = [
                 overrideTitle: "Pyro-dmg"
             },
             {
-                weight: 7000#actionVal,
-//                weight: 7#actionVal,
+                weight: 7#actionVal,
                 action: action_givePlayerCard("scorchingBullet"#card),
-                variants: [
-                    $Normal { weight: 4 },
-                    $Hidden { weight: 1 },
-                    $DmgHybrid { weight: 10000, min: 4, max: 6, isPiercing: false },
-//                    $DmgHybrid { weight: 1, min: 4, max: 6, isPiercing: false },
-                ],
                 overrideTitle: "Hot Potato",
                 overrideIcon: "hot_potato_icon",
                 maxExecutions: 2

@@ -26,6 +26,8 @@ class EnemyBrain(
             .variants
             .zipToFirst { it.weight }
             .weightedRandom(controller.random)
+        println(winner)
+        println(variant)
         val data = EnemyAction.EnemyActionData(
             false,
             difficulty,
@@ -51,6 +53,11 @@ class EnemyBrain(
                 val action = EnemyAction.DamageHybrid(variant.min, variant.max, variant.piercing, hybridAction, data)
                 NextEnemyAction.ShownEnemyAction(action)
             }
+            is EnemyActionVariant.DamageCombo -> {
+                val comboAction = winner.action.copy(data)
+                val action = EnemyAction.DamageCombo(variant.min, variant.max, variant.piercing, comboAction, data)
+                NextEnemyAction.ShownEnemyAction(action)
+            }
         }
     }
 
@@ -74,6 +81,7 @@ class EnemyBrain(
         class Normal(weight: Int) : EnemyActionVariant(weight)
         class Hidden(weight: Int) : EnemyActionVariant(weight)
         class DamageHybrid(weight: Int, val min: Int, val max: Int, val piercing: Boolean) : EnemyActionVariant(weight)
+        class DamageCombo(weight: Int, val min: Int, val max: Int, val piercing: Boolean) : EnemyActionVariant(weight)
 
         companion object {
 
@@ -81,6 +89,12 @@ class EnemyBrain(
                 "Normal" -> Normal(obj.get<Long>("weight").toInt())
                 "Hidden" -> Hidden(obj.get<Long>("weight").toInt())
                 "DmgHybrid" -> DamageHybrid(
+                    obj.get<Long>("weight").toInt(),
+                    obj.get<Long>("min").toInt(),
+                    obj.get<Long>("max").toInt(),
+                    obj.get<Boolean>("isPiercing")
+                )
+                "DmgCombo" -> DamageCombo(
                     obj.get<Long>("weight").toInt(),
                     obj.get<Long>("min").toInt(),
                     obj.get<Long>("max").toInt(),
