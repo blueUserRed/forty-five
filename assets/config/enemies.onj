@@ -157,10 +157,49 @@ var pyros = [
                 overrideTitle: "Pyro-dmg"
             },
             {
+                weight: 15#actionVal,
+                selectionConditions: [
+                    value.countPlayerStatusEffectParams#actionVal moreThan 3#actionVal
+                ],
+                action: action_variableDamage(
+                    value.countPlayerStatusEffectParams#actionVal,
+                    false,
+                    "The damage of this attack is equal to the sum of all the parameters of the Status Effects you have"
+                ),
+                overrideSecondaryIcon: "scaling_damage_pyro_icon",
+            },
+            {
                 weight: 8#actionVal,
+                selectionConditions: [ enemyAlone() ],
                 action: action_givePlayerStatus(burningPlayer(3#val, 0.5, false)),
+                variants: [
+                    $Normal { weight: 8 },
+                    $Hidden { weight: 4 },
+                    $DmgHybrid {
+                        weight: 12,
+                        min: 5,
+                        max: 7,
+                        isPiercing: false
+                    }
+                ],
                 overrideTitle: "You get Burning!",
-            }
+            },
+            {
+                weight: 8#actionVal,
+                selectionConditions: [ enemyNotAlone() ],
+                action: action_givePlayerStatus(burningPlayer(3#val, 0.5, false)),
+                variants: [
+                    $Normal { weight: 10 },
+                    $Hidden { weight: 8 },
+                    $DmgHybrid {
+                        weight: 4,
+                        min: 5,
+                        max: 7,
+                        isPiercing: false
+                    }
+                ],
+                overrideTitle: "You get Burning!",
+            },
         ]
     },
     {
@@ -177,7 +216,7 @@ var pyros = [
                 action: action_damage(8, 12, false)
             },
             {
-                weight: 4000#actionVal,
+                weight: 15#actionVal,
                 selectionConditions: [
                     value.countPlayerStatusEffectParams#actionVal moreThan 3#actionVal
                 ],
@@ -198,13 +237,50 @@ var pyros = [
                 action: action_givePlayerCard("scorchingBullet"#card),
                 overrideTitle: "Hot Potato",
                 overrideIcon: "hot_potato_icon",
+                variants: [
+                    $Normal { weight: 10 },
+                    $Hidden { weight: 4 },
+                    $DmgCombo {
+                        weight: 7,
+                        min: 6,
+                        max: 10,
+                        isPiercing: false
+                    }
+                ],
                 maxExecutions: 2
             },
             {
                 weight: 8#actionVal,
+                selectionConditions: [ enemyAlone() ],
                 action: action_givePlayerStatus(burningPlayer(4#val, 0.5, false)),
+                variants: [
+                    $Normal { weight: 5 },
+                    $Hidden { weight: 9 },
+                    $DmgHybrid {
+                        weight: 20,
+                        min: 5,
+                        max: 7,
+                        isPiercing: false
+                    }
+                ],
                 overrideTitle: "You get Burning!",
-            }
+            },
+            {
+                weight: 8#actionVal,
+                selectionConditions: [ enemyNotAlone() ],
+                action: action_givePlayerStatus(burningPlayer(4#val, 0.5, false)),
+                variants: [
+                    $Normal { weight: 10 },
+                    $Hidden { weight: 10 },
+                    $DmgHybrid {
+                        weight: 10,
+                        min: 5,
+                        max: 7,
+                        isPiercing: false
+                    }
+                ],
+                overrideTitle: "You get Burning!",
+            },
         ]
     }
 ];
@@ -354,7 +430,22 @@ var scarecrows = [
             {
                 weight: 4#actionVal,
                 action: action_withoutAHeart(),
-            }
+            },
+            {
+                weight: largeNumber#actionVal,
+                selectionConditions: [
+                    curEnemyHealth() lessThan enemyBaseHealthPercent(35.0)
+                ],
+                variants: [
+                    $DmgHybrid {
+                        weight: 1,
+                        min: 5,
+                        max: 7,
+                        isPiercing: false
+                    }
+                ],
+                action: action_damage(5, 7, false)
+            },
         ]
     },
     {
@@ -380,7 +471,22 @@ var scarecrows = [
             {
                 weight: 4#actionVal,
                 action: action_withoutAHeart(),
-            }
+            },
+            {
+                weight: largeNumber#actionVal,
+                selectionConditions: [
+                    curEnemyHealth() lessThan enemyBaseHealthPercent(35.0)
+                ],
+                variants: [
+                    $DmgHybrid {
+                        weight: 1,
+                        min: 8,
+                        max: 11,
+                        isPiercing: false
+                    }
+                ],
+                action: action_damage(8, 11, false)
+            },
         ]
     },
 ];

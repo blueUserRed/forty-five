@@ -69,6 +69,7 @@ class FromKotlinScreenBuilder(val creator: ScreenCreator) : ScreenBuilder {
         requireNotNull(parent) { "Cant replace actor '$name' because it is the root" }
         namedActors.remove(name)
         builder(toReplace)
+        parent.removeActor(toReplace)
     }
 
 }

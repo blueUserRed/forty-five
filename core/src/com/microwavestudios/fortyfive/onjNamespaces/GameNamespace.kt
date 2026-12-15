@@ -1103,6 +1103,16 @@ object GameNamespace {
         lhs.value(enemy, controller) > rhs.value(enemy, controller)
     }
 
+    @RegisterOnjFunction(schema = "params: []")
+    fun enemyAlone() = OnjEnemyPredicate { _, controller ->
+        controller.allEnemies.size == 1
+    }
+
+    @RegisterOnjFunction(schema = "params: []")
+    fun enemyNotAlone() = OnjEnemyPredicate { _, controller ->
+        controller.allEnemies.size > 1
+    }
+
     //////////////////////////////////////////////////////////////////////////////////
     // Enemy Actions
     //////////////////////////////////////////////////////////////////////////////////
