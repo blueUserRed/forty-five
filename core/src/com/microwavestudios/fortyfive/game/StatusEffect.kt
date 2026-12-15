@@ -5,11 +5,14 @@ import com.microwavestudios.fortyfive.game.card.Card
 import com.microwavestudios.fortyfive.game.card.CardDamageModifier
 import com.microwavestudios.fortyfive.game.card.CardModifierData
 import com.microwavestudios.fortyfive.game.controller.GameController
+import com.microwavestudios.fortyfive.game.controller.GameControllerImpl
+import com.microwavestudios.fortyfive.game.controller.GameControllerImpl.Zone
 import com.microwavestudios.fortyfive.game.controller.RevolverRotation
 import com.microwavestudios.fortyfive.game.enemy.Enemy
 import com.microwavestudios.fortyfive.resources.ResourceHandle
 import com.microwavestudios.fortyfive.utils.Promise
 import com.microwavestudios.fortyfive.utils.Timeline
+import com.microwavestudios.fortyfive.utils.Timeline.TimelineBuilderDSL
 import com.microwavestudios.fortyfive.utils.Utils
 import com.microwavestudios.fortyfive.utils.collectTimeline
 import kotlin.math.floor
@@ -38,6 +41,13 @@ abstract class StatusEffect(
     open fun executeAfterDamage(damage: Int, target: StatusEffectTarget): Timeline? = null
 
     open fun executeAfterShot(): Timeline? = null
+
+//    open fun executeAfterCardDraw(
+//        isSpecial: Boolean,
+//        amount: Int,
+//        isFromBottom: Boolean,
+//        cards: List<Card>
+//    ): Timeline? = null
 
     open fun executeAfterCardWasPlacedInRevolver(
         card: Card,
@@ -106,10 +116,6 @@ abstract class PassiveEnemyAction(iconHandle: ResourceHandle) : StatusEffect(ico
     }
 
     override fun canStackWith(other: StatusEffect): Boolean = false
-
-    override fun executeOnEndTurn(target: StatusEffectTarget): Timeline = Timeline.timeline {
-        action { valid = false }
-    }
 }
 
 abstract class RotationBasedStatusEffect(
@@ -655,6 +661,33 @@ class WardOfTheWitch : PassiveEnemyAction("ward_of_the_witch_icon") {
     override fun toDisplayString(): String = statusTemplate("WARD OF THE WITCH")
 
     override fun equals(other: Any?): Boolean = other is WardOfTheWitch
+}
+
+class Hawkeye : PassiveEnemyAction("hawkeye_icon") {
+
+    override val name: String = "hawkeye"
+
+    override fun onEffectStart(target: StatusEffectTarget): Timeline = Timeline.later {
+        controller.gameEvents.watchFor<GameControllerImpl.Events.CardsDrawnEvent> { event ->
+            if (event.isSpecial) event.append { markCards(event.amount) }
+        }
+    }
+
+    private fun TimelineBuilderDSL.markCards(amount: Int) {
+        repeat(amount) { later {
+            val notMarked = controller
+                .allCards
+                .filter { it.zone == Zone.REVOLVER || it.zone == Zone.HAND }
+                .filter { !it.isMarked }
+            if (notMarked.isEmpty()) return@later
+            include(notMarked.random(controller.random).mark())
+        } }
+    }
+
+    override fun equals(other: Any?): Boolean = other is Hawkeye
+
+    override fun toDisplayString(): String = statusTemplate("HAWKEYE")
+
 }
 
 class Ominous(

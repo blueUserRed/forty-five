@@ -192,7 +192,7 @@ class GameControllerImpl(
             includeLater({
                 val toDraw = Config.cardsToDrawInFirstRound +
                         _encounterBehaviours.sumOf { it.second.additionalCardsToDrawInInitialDraw() }
-                drawCardsTimeline(toDraw)
+                drawCardsTimeline(toDraw, isSpecial = false)
             })
             later {
                 val startTriggerInformation = createTriggerInfo(null)
@@ -307,6 +307,7 @@ class GameControllerImpl(
             val situation = GameSituation.CardsDrawn(event.amount, event.isSpecial, event.isFromBottom, event.cards)
             event.append {
                 include(checkTrigger(situation, event.triggerInformation))
+
             }
         }
         gameEvents.watchFor<Events.StatusEffectAppliedEvent> { event ->
@@ -519,9 +520,13 @@ class GameControllerImpl(
         ))
     } }
 
-    private fun putCardInHandAfterDestroyTimeline(card: Card, sourceCard: Card?): Timeline = Timeline.timeline {
+    private fun putCardInHandAfterDestroyTimeline(card: Card, sourceCard: Card?): Timeline = Timeline.later {
         val triggerInfo = createTriggerInfo(card, sourceCard = sourceCard, destroyedCard = card)
         val beforeEvent = Events.CardChangeZoneEvent(card, Zone.REVOLVER, Zone.HAND, before = true, triggerInfo)
+        if (maxSpaceInHand() < 1) {
+            include(putCardInAfterlifeAfterDestroyTimeline(card, sourceCard))
+            return@later
+        }
         includeLater({
             gameEvents.fire(beforeEvent)
             beforeEvent.createTimeline()
@@ -530,7 +535,7 @@ class GameControllerImpl(
         action { card.presentation.setAlphaZero() }
         action {
             revolver.removeCard(card)
-            tryPutCardInHand(card)
+            require(tryPutCardInHand(card))
             card.presentation.setAlphaOne()
         }
         later {
@@ -1211,8 +1216,54 @@ class GameControllerImpl(
         include(parryTimeline(value, card, texts, resultValue))
     } }
 
-    override fun putBulletFromRevolverUnderTheStackTimeline(card: Card): Timeline {
-        TODO("Not yet implemented")
+    override fun putCardFromRevolverUnderTheStackTimeline(card: Card): Timeline = Timeline.timeline {
+        val triggerInfo = createTriggerInfo(card)
+        val beforeEvent = Events.CardChangeZoneEvent(
+            card,
+            Zone.REVOLVER,
+            Zone.STACK,
+            before = true,
+            triggerInfo,
+            afterShot = true
+        )
+        includeLater({
+            gameEvents.fire(beforeEvent)
+            beforeEvent.createTimeline()
+        })
+        action {
+            revolver.removeCard(card)
+            cardStack.addCardAtBottom(card)
+        }
+        later {
+            val afterEvent = beforeEvent.copy(before = false)
+            gameEvents.fire(afterEvent)
+            include(afterEvent.createTimeline())
+        }
+    }
+
+    override fun putCardFromHandUnderTheStackTimeline(card: Card): Timeline = Timeline.timeline {
+        val triggerInfo = createTriggerInfo(card)
+        val beforeEvent = Events.CardChangeZoneEvent(
+            card,
+            Zone.HAND,
+            Zone.STACK,
+            before = true,
+            triggerInfo,
+            afterShot = true
+        )
+        includeLater({
+            gameEvents.fire(beforeEvent)
+            beforeEvent.createTimeline()
+        })
+        action {
+            cardHand.removeCard(card)
+            cardStack.addCardAtBottom(card)
+        }
+        later {
+            val afterEvent = beforeEvent.copy(before = false)
+            gameEvents.fire(afterEvent)
+            include(afterEvent.createTimeline())
+        }
     }
 
     private fun putCardBackInHandAfterShot(card: Card, triggerInfo: TriggerInformation): Timeline = Timeline.timeline {
@@ -1714,7 +1765,7 @@ class GameControllerImpl(
             updateReserves(currentTurnStartReserves(), { revolver.forceGetActor() })
         }
 
-        includeLater({ drawCardsTimeline(Config.cardsToDraw) })
+        includeLater({ drawCardsTimeline(Config.cardsToDraw, isSpecial = false) })
 
         later {
             val triggerInfo = createTriggerInfo(null)

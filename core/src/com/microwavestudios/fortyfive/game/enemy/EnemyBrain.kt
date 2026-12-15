@@ -24,10 +24,8 @@ class EnemyBrain(
         winner.executions++
         val variant = winner
             .variants
-            .zipToFirst { it.weight }
+            .zipToFirst { it.weight(enemy, controller) }
             .weightedRandom(controller.random)
-        println(winner)
-        println(variant)
         val data = EnemyAction.EnemyActionData(
             false,
             difficulty,
@@ -76,26 +74,34 @@ class EnemyBrain(
 
 
 
-    sealed class EnemyActionVariant(val weight: Int) {
+    sealed class EnemyActionVariant(val weight: EnemyActionValue) {
 
-        class Normal(weight: Int) : EnemyActionVariant(weight)
-        class Hidden(weight: Int) : EnemyActionVariant(weight)
-        class DamageHybrid(weight: Int, val min: Int, val max: Int, val piercing: Boolean) : EnemyActionVariant(weight)
-        class DamageCombo(weight: Int, val min: Int, val max: Int, val piercing: Boolean) : EnemyActionVariant(weight)
+        class Normal(weight: EnemyActionValue) : EnemyActionVariant(weight)
+        class Hidden(weight: EnemyActionValue) : EnemyActionVariant(weight)
+        class DamageHybrid(
+            weight: EnemyActionValue,
+            val min: Int, val max: Int,
+            val piercing: Boolean
+        ) : EnemyActionVariant(weight)
+        class DamageCombo(
+            weight: EnemyActionValue,
+            val min: Int, val max: Int,
+            val piercing: Boolean
+        ) : EnemyActionVariant(weight)
 
         companion object {
 
             fun fromOnj(obj: OnjNamedObject): EnemyActionVariant = when (obj.name) {
-                "Normal" -> Normal(obj.get<Long>("weight").toInt())
-                "Hidden" -> Hidden(obj.get<Long>("weight").toInt())
+                "Normal" -> Normal(obj.get<EnemyActionValue>("weight"))
+                "Hidden" -> Hidden(obj.get<EnemyActionValue>("weight"))
                 "DmgHybrid" -> DamageHybrid(
-                    obj.get<Long>("weight").toInt(),
+                    obj.get<EnemyActionValue>("weight"),
                     obj.get<Long>("min").toInt(),
                     obj.get<Long>("max").toInt(),
                     obj.get<Boolean>("isPiercing")
                 )
                 "DmgCombo" -> DamageCombo(
-                    obj.get<Long>("weight").toInt(),
+                    obj.get<EnemyActionValue>("weight"),
                     obj.get<Long>("min").toInt(),
                     obj.get<Long>("max").toInt(),
                     obj.get<Boolean>("isPiercing")
@@ -124,7 +130,7 @@ class EnemyBrain(
                 val variants = obj.getOr<OnjArray?>("variants", null)?.value?.map {
                     it as OnjNamedObject
                     EnemyActionVariant.fromOnj(it)
-                } ?: listOf(EnemyActionVariant.Normal(1))
+                } ?: listOf(EnemyActionVariant.Normal({ _, _ -> 1 }))
 
                 EnemyActionOption(
                     action,

@@ -181,7 +181,12 @@ interface GameController {
     /**
      * take a bullet from the revolver and put it under the stack
      */
-    fun putBulletFromRevolverUnderTheStackTimeline(card: Card): Timeline
+    fun putCardFromRevolverUnderTheStackTimeline(card: Card): Timeline
+
+    /**
+     * take a bullet from the hand and put it under the stack
+     */
+    fun putCardFromHandUnderTheStackTimeline(card: Card): Timeline
 
     /**
      * puts [amount] of cards with name [cardType] directly into the afterlife

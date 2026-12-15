@@ -156,7 +156,7 @@ enemies: [
         allowedEnemies: [
             "Outlaw", "Pyro",
             "Witch", "The-Fangs",
-            "Scarecrow"
+            "Scarecrow", "Sniper"
         ],
     },
 ],
@@ -192,6 +192,21 @@ allowedEnemyConfigurations: [
     [ "Scarecrow", "Pyro", "The-Fangs" ],
     [ "Scarecrow", "The-Fangs", "Witch" ],
     [ "Scarecrow", "The-Fangs", "Pyro" ],
+    [ "Sniper" ],
+    [ "Sniper", "Witch" ],
+    [ "Sniper", "Witch", "The-Fangs" ],
+    [ "Sniper", "Witch", "Pyro" ],
+    [ "Sniper", "Witch", "Witch" ],
+    [ "Sniper", "Pyro" ],
+    [ "Sniper", "Pyro", "Pyro" ],
+    [ "Sniper", "Pyro", "The-Fangs" ],
+    [ "Sniper", "Scarecrow" ],
+    [ "Sniper", "Scarecrow", "Scarecrow" ],
+    [ "Sniper", "Scarecrow", "Witch" ],
+    [ "Sniper", "Scarecrow", "The-Fangs" ],
+    [ "Sniper", "Scarecrow", "Pyro" ],
+    [ "Sniper", "The-Fangs" ],
+    [ "Sniper", "The-Fangs", "The-Fangs" ],
 ],
 
 enemyProbabilityIncrease: [

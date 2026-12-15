@@ -75,7 +75,21 @@ enemyGroups: [
                 majorDifficulty: 2
             },
         ]
-    }
+    },
+    {
+        groupName: "Sniper",
+        title: "Sniper",
+        variants: [
+            {
+                name: "Sniper-1",
+                majorDifficulty: 1
+            },
+            {
+                name: "Sniper-2",
+                majorDifficulty: 2
+            },
+        ]
+    },
 ],
 
 var outlaws = [
@@ -170,29 +184,12 @@ var pyros = [
             },
             {
                 weight: 8#actionVal,
-                selectionConditions: [ enemyAlone() ],
                 action: action_givePlayerStatus(burningPlayer(3#val, 0.5, false)),
                 variants: [
-                    $Normal { weight: 8 },
-                    $Hidden { weight: 4 },
+                    $Normal { weight: 8#actionVal },
+                    $Hidden { weight: 4#actionVal },
                     $DmgHybrid {
-                        weight: 12,
-                        min: 5,
-                        max: 7,
-                        isPiercing: false
-                    }
-                ],
-                overrideTitle: "You get Burning!",
-            },
-            {
-                weight: 8#actionVal,
-                selectionConditions: [ enemyNotAlone() ],
-                action: action_givePlayerStatus(burningPlayer(3#val, 0.5, false)),
-                variants: [
-                    $Normal { weight: 10 },
-                    $Hidden { weight: 8 },
-                    $DmgHybrid {
-                        weight: 4,
+                        weight: if(enemyAlone(), 12#actionVal, 4#actionVal),
                         min: 5,
                         max: 7,
                         isPiercing: false
@@ -238,10 +235,10 @@ var pyros = [
                 overrideTitle: "Hot Potato",
                 overrideIcon: "hot_potato_icon",
                 variants: [
-                    $Normal { weight: 10 },
-                    $Hidden { weight: 4 },
+                    $Normal { weight: 10#actionVal },
+                    $Hidden { weight: 4#actionVal },
                     $DmgCombo {
-                        weight: 7,
+                        weight: 7#actionVal,
                         min: 6,
                         max: 10,
                         isPiercing: false
@@ -251,29 +248,12 @@ var pyros = [
             },
             {
                 weight: 8#actionVal,
-                selectionConditions: [ enemyAlone() ],
                 action: action_givePlayerStatus(burningPlayer(4#val, 0.5, false)),
                 variants: [
-                    $Normal { weight: 5 },
-                    $Hidden { weight: 9 },
+                    $Normal { weight: 5#actionVal },
+                    $Hidden { weight: 9#actionVal },
                     $DmgHybrid {
-                        weight: 20,
-                        min: 5,
-                        max: 7,
-                        isPiercing: false
-                    }
-                ],
-                overrideTitle: "You get Burning!",
-            },
-            {
-                weight: 8#actionVal,
-                selectionConditions: [ enemyNotAlone() ],
-                action: action_givePlayerStatus(burningPlayer(4#val, 0.5, false)),
-                variants: [
-                    $Normal { weight: 10 },
-                    $Hidden { weight: 10 },
-                    $DmgHybrid {
-                        weight: 10,
+                        weight: if(enemyAlone(), 20#actionVal, 10#actionVal),
                         min: 5,
                         max: 7,
                         isPiercing: false
@@ -303,7 +283,7 @@ var witches = [
                 weight: 4#actionVal,
                 action: action_bewitchedLeftRight(),
                 variants: [
-                     $Hidden { weight: 1 }
+                     $Hidden { weight: 1#actionVal }
                 ],
             },
             {
@@ -334,7 +314,7 @@ var witches = [
                 weight: 5#actionVal,
                 action: action_bewitchedLeftRight(),
                 variants: [
-                    $Hidden { weight: 1 }
+                    $Hidden { weight: 1#actionVal }
                 ],
             },
             {
@@ -438,7 +418,7 @@ var scarecrows = [
                 ],
                 variants: [
                     $DmgHybrid {
-                        weight: 1,
+                        weight: 1#actionVal,
                         min: 5,
                         max: 7,
                         isPiercing: false
@@ -479,13 +459,138 @@ var scarecrows = [
                 ],
                 variants: [
                     $DmgHybrid {
-                        weight: 1,
+                        weight: 1#actionVal,
                         min: 8,
                         max: 11,
                         isPiercing: false
                     }
                 ],
                 action: action_damage(8, 11, false)
+            },
+        ]
+    },
+];
+
+var snipers = [
+    {
+        name: "Sniper-1",
+        title: "Sniper",
+        texture: "enemy_sniper",
+        inherentScale: 1.0,
+        shadowScale: 0.9,
+        baseHealth: 60,
+        passives: [ hawkeye() ],
+        actions: [
+            {
+                weight: 8#actionVal,
+                action: action_damage(6, 8, false)
+            },
+            {
+                weight: 20#actionVal,
+                selectionConditions: [
+                    // at least 2 cards in the hand that arent marked (plus 2 drawn on turn begin, just after the condition is checked)
+                    countCards(
+                        inZone(zone.hand) and not(isMarked())
+                    )#actionVal atLeast 2#actionVal
+                ],
+                variants: [
+                    $Normal { weight: 5#actionVal },
+                    $DmgHybrid {
+                        weight: if(enemyAlone(), 8#actionVal, 3#actionVal),
+                        min: 6,
+                        max: 10,
+                        isPiercing: false
+                    }
+                ],
+                action: action_targetMarked(4)
+            },
+            {
+                weight: if(
+                    countCards(isMarked())#actionVal atLeast 4#actionVal,
+                    20#actionVal,
+                    5#actionVal,
+                ),
+                selectionConditions: [
+                    countCards(isMarked())#actionVal atLeast 1#actionVal
+                ],
+                action: action_targetEliminated()
+            },
+            {
+                weight: if(
+                    sumDamageValues(inZone(zone.hand) and isMarked())#actionVal moreThan 20#actionVal,
+                    30#actionVal, // more likely if it potentially deals more than 20 dmg
+                    20#actionVal
+                ),
+                selectionConditions: [
+                    sumDamageValues(inZone(zone.hand) and isMarked())#actionVal moreThan 7#actionVal
+                ],
+                action: action_variableDamage(
+                    sumDamageValues(inZone(zone.hand) and isMarked())#actionVal,
+                    false,
+                    "The dmg of this attack is equal to the sum of all dmg values of all marked cards in the hand"
+                ),
+                overrideSecondaryIcon: "target_marked_icon" // temporary
+            },
+        ]
+    },
+    {
+        name: "Sniper-2",
+        title: "Sniper",
+        texture: "enemy_sniper",
+        inherentScale: 1.0,
+        shadowScale: 0.9,
+        baseHealth: 80,
+        passives: [ hawkeye() ],
+        actions: [
+            {
+                weight: 8#actionVal,
+                action: action_damage(8, 10, false)
+            },
+            {
+                weight: 20#actionVal,
+                selectionConditions: [
+                    // at least 2 cards in the hand that arent marked (plus 2 drawn on turn begin, just after the condition is checked)
+                    countCards(
+                        inZone(zone.hand) and not(isMarked())
+                    )#actionVal atLeast 2#actionVal
+                ],
+                variants: [
+                    $Normal { weight: 5#actionVal },
+                    $DmgHybrid {
+                        weight: if(enemyAlone(), 15#actionVal, 6#actionVal),
+                        min: 8,
+                        max: 10,
+                        isPiercing: false
+                    }
+                ],
+                action: action_targetMarked(4)
+            },
+            {
+                weight: if(
+                    countCards(isMarked())#actionVal atLeast 4#actionVal,
+                    20#actionVal,
+                    5#actionVal,
+                ),
+                selectionConditions: [
+                    countCards(isMarked())#actionVal atLeast 1#actionVal
+                ],
+                action: action_targetEliminated()
+            },
+            {
+                weight: if(
+                    sumDamageValues(inZone(zone.hand) and isMarked())#actionVal moreThan 20#actionVal,
+                    50#actionVal, // very likely if it potentially deals more than 20 dmg
+                    20#actionVal
+                ),
+                selectionConditions: [
+                    sumDamageValues(inZone(zone.hand) and isMarked())#actionVal moreThan 7#actionVal
+                ],
+                action: action_variableDamage(
+                    sumDamageValues(inZone(zone.hand) and isMarked())#actionVal,
+                    false,
+                    "The dmg of this attack is equal to the sum of all dmg values of all marked cards in the hand"
+                ),
+                overrideSecondaryIcon: "target_marked_icon" // temporary
             },
         ]
     },
@@ -508,6 +613,7 @@ enemies: [
     ...witches,
     ...fangs,
     ...scarecrows,
+    ...snipers,
 
 /////////////////////////////////////////////////////////////////////////////////////////////
 /////////////////////////////////////////////////////////////////////////////////////////////

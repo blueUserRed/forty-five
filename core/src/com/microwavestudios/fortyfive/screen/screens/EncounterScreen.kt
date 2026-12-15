@@ -447,7 +447,6 @@ class EncounterScreen : ScreenCreator(), EncounterScreenOffsetProvider {
         horizontalAlign = CustomAlign.CENTER
         verticalAlign = CustomAlign.END
         height = 90f
-        debug()
         touchable = Touchable.enabled
         bindDetailToInputState(GameInputs.States.focused)
         enemy.enemyEvents.watchFor<Enemy.EnemyActionChangedEvent> { event ->

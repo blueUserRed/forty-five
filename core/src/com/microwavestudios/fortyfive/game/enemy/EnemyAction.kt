@@ -12,6 +12,7 @@ import com.microwavestudios.fortyfive.game.card.CardDamageModifier
 import com.microwavestudios.fortyfive.game.card.CardModifierData
 import com.microwavestudios.fortyfive.game.card.CardType
 import com.microwavestudios.fortyfive.game.card.DetailDescriptionHandler
+import com.microwavestudios.fortyfive.game.controller.GameControllerImpl.Zone
 import com.microwavestudios.fortyfive.game.controller.RevolverRotation
 import com.microwavestudios.fortyfive.resources.ResourceHandle
 import com.microwavestudios.fortyfive.screen.actors.CustomAlign
@@ -857,6 +858,64 @@ abstract class EnemyAction(protected val data: EnemyActionData?) {
         }
 
         override fun copy(data: EnemyActionData?): EnemyAction = WithoutAHeart(data)
+
+    }
+
+    class TargetMarked(val amount: Int, data: EnemyActionData?) : EnemyAction(data) {
+
+        override val defaultTitle: String = "Target Marked"
+
+        override val defaultDescription: String = """
+            The enemy marks ${amount.pluralS("card")} in the hand    
+        """.trimIndent()
+
+        override val defaultIcon: ResourceHandle = "target_marked_icon"
+        override val indicatorText: String = amount.toString()
+
+        override fun getTimeline(
+            enemy: Enemy,
+            controller: GameController
+        ): Timeline = Timeline.later {
+            val cards = controller
+                .cardsInHand
+                .filter { !it.isMarked }
+                .shuffled()
+            cards.take(amount).forEach {
+                include(it.mark())
+            }
+        }
+
+        override fun copy(data: EnemyActionData?): EnemyAction = TargetMarked(amount, data)
+    }
+
+    class TargetEliminated(data: EnemyActionData?) : EnemyAction(data) {
+
+        override val defaultTitle: String = "Target Eliminated"
+
+        override val defaultDescription: String = "Put all marked cards under the stack."
+
+        override val defaultIcon: ResourceHandle = "target_eliminated_icon"
+
+        override val hasIndicatorText: Boolean = false
+        override val indicatorText: String = ""
+
+        override fun getTimeline(
+            enemy: Enemy,
+            controller: GameController
+        ): Timeline = Timeline.later {
+            val markedCards = controller
+                .allCards
+                .filter { it.isMarked }
+            markedCards.forEach { card -> later {
+                when (card.zone) {
+                    Zone.REVOLVER -> include(controller.putCardFromRevolverUnderTheStackTimeline(card))
+                    Zone.HAND -> include(controller.putCardFromHandUnderTheStackTimeline(card))
+                    else -> {} // card effects could, in theory, destroy a marked card before it is put under the deck
+                }
+            } }
+        }
+
+        override fun copy(data: EnemyActionData?): EnemyAction = TargetEliminated(data)
 
     }
 

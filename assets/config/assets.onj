@@ -222,6 +222,10 @@ textures: [
         file: "blobs/icons/status_effects/deterring_aura.png",
     },
     {
+        name: "hawkeye_icon",
+        file: "blobs/icons/status_effects/hawkeye.png",
+    },
+    {
         name: "damage_icon",
         file: "blobs/icons/damage.png",
     },
@@ -268,6 +272,14 @@ textures: [
     {
         name: "scaling_damage_witch_icon",
         file: "blobs/icons/enemy_actions/scaling_damage_witch.png",
+    },
+    {
+        name: "target_marked_icon",
+        file: "blobs/icons/enemy_actions/target_marked.png",
+    },
+    {
+        name: "target_eliminated_icon",
+        file: "blobs/icons/enemy_actions/target_eliminated.png",
     },
     {
         name: "deck_icon",

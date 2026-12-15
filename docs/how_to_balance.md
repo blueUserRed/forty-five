@@ -388,8 +388,7 @@ Some important keys for balancing:
 - `maxExecutions`: The maximum number of times this action can be performed.
 - `variants`: An array of possible variants for the action. After the action was selected to be performed, the game
   selects a variant of the action to perform from this array. Each variant defines a `weight` key, configuring
-  how likely the variant is. This `weight` key does not influence the probability of the action itself. Other than
-  the `weight` key of the action, this key is an `int`, and cannot change during the encounter. Possible Variants are:
+  how likely the variant is. This `weight` key does not influence the probability of the action itself. Possible Variants are:
   - `$Normal`: The enemy displays the attack to the player and performs it normally.
   - `$Hidden`: The attack is only revealed after the player ends their turn.
   - `$DmgHybrid`: The enemy first performs a damage action before performing this action.

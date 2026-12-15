@@ -7,22 +7,22 @@ use Game;
 $EnemyActionVariant {
 
     $Normal {
-        weight: int
+        weight: EnemyActionValue
     }
 
     $Hidden {
-        weight: int
+        weight: EnemyActionValue
     }
 
     $DmgHybrid {
-        weight: int,
+        weight: EnemyActionValue,
         min: int,
         max: int,
         isPiercing: boolean
     }
 
     $DmgCombo {
-        weight: int,
+        weight: EnemyActionValue,
         min: int,
         max: int,
         isPiercing: boolean

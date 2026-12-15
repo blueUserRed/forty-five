@@ -255,7 +255,7 @@ class Card(
         private set
 
     var isMarked: Boolean
-        set(value) {
+        private set(value) {
             presentation.isMarked = value
         }
         get() = presentation.isMarked
@@ -327,6 +327,9 @@ class Card(
             rotationCounter = 0
             fullRotationCounter = 0
         }
+        if (newZone != Zone.HAND && newZone != Zone.REVOLVER) {
+            isMarked = false
+        }
     }
 
     fun inZone(vararg zones: Zone): Boolean = zones.contains(zone)
@@ -350,6 +353,10 @@ class Card(
             somethingChanged = true
         }
         return somethingChanged
+    }
+
+    fun mark(): Timeline = Timeline.timeline {
+        action { isMarked = true }
     }
 
     private fun checkTemporaryBehaviours(): Boolean {
@@ -497,10 +504,7 @@ class Card(
                 return@action
             }
             if (isPersistent) return@action
-            damageModifiers.removeIf { !it.second.data.keepActive }
-            protectingModifiers.removeIf { !it.data.keepActive }
-            parryOnlyProtectingModifiers.removeIf { !it.data.keepActive }
-            modifiersChanged()
+            resetCard()
         }
         later {
             if (leaveInRevolver) return@later
@@ -512,6 +516,13 @@ class Card(
                 include(putCardInTheStack(this@Card, triggerInfo))
             }
         }
+    }
+
+    private fun resetCard() {
+        damageModifiers.removeIf { !it.second.data.keepActive }
+        protectingModifiers.removeIf { !it.data.keepActive }
+        parryOnlyProtectingModifiers.removeIf { !it.data.keepActive }
+        modifiersChanged()
     }
 
     fun afterDestroyed(

@@ -64,6 +64,11 @@ hoverDetailDescriptions: [
         description: "$status$DETERRING AURA$status$\nBullets with less dmg than their starting dmg can't be used to parry this enemy",
     },
     {
+        keyword: "HAWKEYE",
+        groupName: "status",
+        description: "$status$HAWKEYE$status$\nWhenever the player draws a card except the first two cards they draw each turn:\nmark a random card in the revolver or hand",
+    },
+    {
         keyword: "PROTECTED",
         groupName: "trait", // TODO: should be keyword
         description: "$trait$PROTECTED (x)$trait$\nA bullet with protected won't leave the revolver On-Shot for x times. Doesn't work on undead bullets.",

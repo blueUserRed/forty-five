@@ -832,6 +832,9 @@ object GameNamespace {
     @RegisterOnjFunction(schema = "params: []")
     fun inHomeSlot() = OnjCardPredicate(CardPredicate.inHomeSlot())
 
+    @RegisterOnjFunction(schema = "params: []")
+    fun isMarked() = OnjCardPredicate(CardPredicate.isMarked())
+
     @RegisterOnjFunction(schema = "params: [{...*}]", type = OnjFunctionType.CONVERSION)
     fun cardPredicate(value: OnjNamedObject): OnjCardPredicate {
         val predicate = GamePredicate.fromOnj(value)
@@ -1062,6 +1065,11 @@ object GameNamespace {
         DeterringAura()
     }
 
+    @RegisterOnjFunction(schema = "params: []")
+    fun hawkeye(): OnjStatusEffect = OnjStatusEffect { _, _, _ ->
+        Hawkeye()
+    }
+
     //////////////////////////////////////////////////////////////////////////////////
     // Enemy Action Values
     //////////////////////////////////////////////////////////////////////////////////
@@ -1103,6 +1111,11 @@ object GameNamespace {
         lhs.value(enemy, controller) > rhs.value(enemy, controller)
     }
 
+    @RegisterOnjFunction(schema = "use Game; params: [EnemyActionValue, EnemyActionValue]", type = OnjFunctionType.INFIX)
+    fun atLeast(lhs: OnjEnemyActionValue, rhs: OnjEnemyActionValue) = OnjEnemyPredicate { enemy, controller ->
+        lhs.value(enemy, controller) >= rhs.value(enemy, controller)
+    }
+
     @RegisterOnjFunction(schema = "params: []")
     fun enemyAlone() = OnjEnemyPredicate { _, controller ->
         controller.allEnemies.size == 1
@@ -1111,6 +1124,19 @@ object GameNamespace {
     @RegisterOnjFunction(schema = "params: []")
     fun enemyNotAlone() = OnjEnemyPredicate { _, controller ->
         controller.allEnemies.size > 1
+    }
+
+    @RegisterOnjFunction(schema = "use Game; params: [EnemyPredicate, EnemyActionValue, EnemyActionValue]")
+    fun `if`(
+        predicate: OnjEnemyPredicate,
+        then: OnjEnemyActionValue,
+        `else`: OnjEnemyActionValue
+    ): OnjEnemyActionValue = OnjEnemyActionValue { enemy, controller ->
+        if (predicate.value(enemy, controller)) {
+            then.value(enemy, controller)
+        } else {
+            `else`.value(enemy, controller)
+        }
     }
 
     //////////////////////////////////////////////////////////////////////////////////
@@ -1174,6 +1200,16 @@ object GameNamespace {
     @RegisterOnjFunction(schema = "params: []")
     fun action_withoutAHeart(): OnjEnemyAction = OnjEnemyAction(
         EnemyAction.WithoutAHeart(null)
+    )
+
+    @RegisterOnjFunction(schema = "params: [int]")
+    fun action_targetMarked(amount: OnjInt): OnjEnemyAction = OnjEnemyAction(
+        EnemyAction.TargetMarked(amount.value.toInt(), null)
+    )
+
+    @RegisterOnjFunction(schema = "params: []")
+    fun action_targetEliminated(): OnjEnemyAction = OnjEnemyAction(
+        EnemyAction.TargetEliminated(null)
     )
 
     //////////////////////////////////////////////////////////////////////////////////
@@ -1267,7 +1303,7 @@ object GameNamespace {
     }
 
     @RegisterOnjFunction(schema = "params: []")
-    fun  poisonNumberOfTargetedEnemy(): OnjEffectValue = OnjEffectValue { controller, _, _, _ ->
+    fun poisonNumberOfTargetedEnemy(): OnjEffectValue = OnjEffectValue { controller, _, _, _ ->
         controller.targetedEnemy().statusEffects.findInstance<Poison>()?.damage ?: 0
     }
 
@@ -1288,6 +1324,16 @@ object GameNamespace {
             if (p.check(cardToCheck, controller, card)) count++
         }
         count
+    }
+
+    @RegisterOnjFunction(schema = "use Game; params: [CardPredicate]")
+    fun sumDamageValues(predicate: OnjCardPredicate): OnjEffectValue = OnjEffectValue { controller, card, triggerInformation, self ->
+        val p = predicate.value
+        var sum = 0
+        controller.allCards.forEach { cardToCheck ->
+            if (p.check(cardToCheck, controller, card)) sum += cardToCheck.curDamage(controller)
+        }
+        sum
     }
 
     @RegisterOnjFunction(schema = "params: []")
