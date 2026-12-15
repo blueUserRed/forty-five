@@ -335,7 +335,7 @@ and then gets added to the total difficulty of an encounter, just before it begi
 
 This file configures which enemies exist, their properties and how they behave.
 
-It can be found at: assets/config/enemies.onj <br />
+It can be found at: `assets/config/enemies.onj` <br />
 schema file: ``assets/onjschemas/enemies.onjschema``
 
 <br />
@@ -368,28 +368,33 @@ enemy variant is added here, it must also be added to its group in ``enemyGroups
 <br />
 Here are some important keys for balancing:
 - ``baseHealth``: the health of the enemy (can be adjusted according to the minor difficulty)
-- ``brain``: controls the behaviour of the enemy. ``$NewEnemyBrain`` for all enemies currently in the game.
-    Some keys of the brain are laid out below.
-- ``normalSpecialActionWeight`` (between 0 and 1): how likely the enemy is to perform a normal action instead of a special action
-    (higher number -> more normal actions). When deciding what action an enemy performs, this is rolled first.
-- ``damageShieldWeight`` (between 0 and 1): if the game rolled in favor of a normal actions, this decides how likely the enemy is to deal
-    damage instead of giving itself shield. (higher number -> more likely to do damage)
-- ``baseDamage``: a range of numbers from which the game randomly picks the amount of the damage the enemy deals.
-    (can be adjusted according to the minor difficulty)
-- ``baseShield``: a range of numbers from which the game randomly picks the amount of shield the enemy will give itself.
-    (can be adjusted according to the minor difficulty)
-- ``actions``: the special actions the enemy can perform.
+- ``passives``: an array of status effects that the enemy has from the beginning of the encounter
+- ``actions``: the actions the enemy can perform during the encounter
 
-### Configuring the special actions
+### Configuring the actions
 
 Some important keys for balancing:
-- ``weight``: The higher the weight, the more likely the enemy is to perform the action (if the
-    ``normalSpecialActionWeight`` was rolled in favor of a special action). If two actions have the same weight, they
-    are equally likely. If one has twice the weight, it is two times more likely, etc.
-- ``showProbability`` (between 0 and 1): how likely the action is to be shown instead of hidden.
-- ``maxExecutions`` (optional key): how often the action can be executed at most in an encounter. If the key is absent,
-    the action can be executed an arbitrary amount of times.
-- ``action``: the action itself.
+- `weight`: the higher the weight, the more probable the action is. The weight is an `EnemyActionValue`, which is
+  evaluated every time when the next action is decided, which means it can vary based on conditions in the encounter.
+- `action`: the action itself
+- `overrideTitle`, `overrideDescription`, `overrideIcon`: actions typically, but not always, provide default titles,
+  descriptions, and icons. These keys allow overriding these defaults, or set them if no defaults are present.
+- `overrideSecondaryIcon`: like above. The secondary icon is displayed next to the primary icon, it typically
+  indicates scaling damage.
+- `selectionConditions`: An array of conditions which must all be true for the action to be selected. Can be used to
+  create "last resort" actions that trigger below a certain health, only trigger actions if the player has status
+  effects, change actions if the enemy is alone, etc. Keep in mind that conditions are checked when the action
+  is selected, not when it is performed.
+- `maxExecutions`: The maximum number of times this action can be performed.
+- `variants`: An array of possible variants for the action. After the action was selected to be performed, the game
+  selects a variant of the action to perform from this array. Each variant defines a `weight` key, configuring
+  how likely the variant is. This `weight` key does not influence the probability of the action itself. Other than
+  the `weight` key of the action, this key is an `int`, and cannot change during the encounter. Possible Variants are:
+  - `$Normal`: The enemy displays the attack to the player and performs it normally.
+  - `$Hidden`: The attack is only revealed after the player ends their turn.
+  - `$DmgHybrid`: The enemy first performs a damage action before performing this action.
+  - `$DmgCombo`: The enemy first performs a damage action before performing this action. If the player parries the
+    damage completely, this action is skipped.
 
 <br />
 
