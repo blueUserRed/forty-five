@@ -680,7 +680,7 @@ class Hawkeye : PassiveEnemyAction("hawkeye_icon") {
                 .filter { it.zone == Zone.REVOLVER || it.zone == Zone.HAND }
                 .filter { !it.isMarked }
             if (notMarked.isEmpty()) return@later
-            include(notMarked.random(controller.random).mark())
+            include(notMarked.random(controller.random).mark(controller))
         } }
     }
 

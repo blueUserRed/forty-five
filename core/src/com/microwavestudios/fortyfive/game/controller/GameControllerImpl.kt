@@ -1230,8 +1230,11 @@ class GameControllerImpl(
             gameEvents.fire(beforeEvent)
             beforeEvent.createTimeline()
         })
+        include(card.presentation.spawnAnimation(reverse = true))
+        action { card.presentation.setAlphaZero() }
         action {
             revolver.removeCard(card)
+            card.presentation.setAlphaOne()
             cardStack.addCardAtBottom(card)
         }
         later {
@@ -1255,8 +1258,11 @@ class GameControllerImpl(
             gameEvents.fire(beforeEvent)
             beforeEvent.createTimeline()
         })
+        include(card.presentation.spawnAnimation(reverse = true))
+        action { card.presentation.setAlphaZero() }
         action {
             cardHand.removeCard(card)
+            card.presentation.setAlphaOne()
             cardStack.addCardAtBottom(card)
         }
         later {
@@ -1603,32 +1609,6 @@ class GameControllerImpl(
             include(actionTimeline)
             delay(400)
         } }
-//        activeEnemies.forEach { enemy -> later {
-//            val action = enemy.resolveAction(controller, 1.0) ?: return@later
-//            if (action.prototype.hasSpecialAnimation) {
-//                val event = Events.PlayEnemySpecialAttackAnim(controller, action)
-//                gameEvents.fire(event)
-//                delay(300)
-//                include(event.createTimeline())
-//                delayUntil { event.finishedPromise.isResolved }
-//                delay(100)
-//                include(action.getTimeline())
-//                delay(400)
-//            } else {
-//                val event = Enemy.PlayChargeAnimationEvent()
-//                enemy.enemyEvents.fire(event)
-//                action {
-//                    event.timeline.getOrNull()?.let { dispatchAnimTimeline(it) }
-//                }
-//                delay(200)
-//                include(action.getTimeline())
-//                delay(400)
-//            }
-//            action {
-//                val event = Enemy.EnemyActionChangedEvent(NextEnemyAction.None)
-//                enemy.enemyEvents.fire(event)
-//            }
-//        } }
     }
 
     private fun winTimeline(): Timeline = Timeline.timeline { later {

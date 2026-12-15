@@ -151,7 +151,7 @@ abstract class EnemyAction(protected val data: EnemyActionData?) {
             if (isPiercing) {
                 builder.append("Piercing: Shield will have no effect, but the damage can still be parried\n")
             }
-            additionalExplanation?.let { builder.append("$it\n") }
+            additionalExplanation?.let { builder.append("\n$it\n") }
             if (additional.isEmpty()) return builder.toString()
             builder.append("\nbase: $baseDmg\n")
             additional.forEach { (icon, dmg) ->
@@ -881,7 +881,7 @@ abstract class EnemyAction(protected val data: EnemyActionData?) {
                 .filter { !it.isMarked }
                 .shuffled()
             cards.take(amount).forEach {
-                include(it.mark())
+                include(it.mark(controller))
             }
         }
 

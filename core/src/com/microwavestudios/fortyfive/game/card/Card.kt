@@ -45,6 +45,7 @@ import com.microwavestudios.fortyfive.screen.commonComponents.DetailWidget
 import com.microwavestudios.fortyfive.screen.actors.PositionType
 import com.microwavestudios.fortyfive.screen.actors.PropertyAction
 import com.microwavestudios.fortyfive.screen.actors.ZIndexActor
+import com.microwavestudios.fortyfive.screen.actors.ZIndexGroup
 import com.microwavestudios.fortyfive.utils.*
 import onj.builder.buildOnjObject
 import onj.value.*
@@ -355,8 +356,11 @@ class Card(
         return somethingChanged
     }
 
-    fun mark(): Timeline = Timeline.timeline {
+    fun mark(controller: GameController): Timeline = Timeline.later {
+        val position = presentation.position()
+        include(presentation.animateToTriggerPosition(controller, false, false))
         action { isMarked = true }
+        include(presentation.animateBack(controller, position))
     }
 
     private fun checkTemporaryBehaviours(): Boolean {
@@ -1150,9 +1154,7 @@ class CardActor(
     override val reusableInputActor: Boolean = true
 
     private var inDestroyAnim: Boolean = false
-    private var spawnAnimStart: Long = 0L
-    private var spawnAnimDuration: Int = 0
-    private var reverseSpawnAnim: Boolean = false
+    private var spawnAnimPercent: Float = -1f
 
     override var dropShadow: DropShadow? = null
 
@@ -1314,7 +1316,7 @@ class CardActor(
     private fun setupShader(batch: Batch): Boolean {
         val shaderPromise = when {
             inDestroyAnim -> destroyShader
-            spawnAnimStart != 0L -> spawnShader
+            spawnAnimPercent != -1f -> spawnShader
             isGrayScale -> grayScaleShader
             else -> return false
         }
@@ -1324,11 +1326,8 @@ class CardActor(
         shader.shader.bind()
         shader.prepare(screen)
         batch.shader = shader.shader
-        if (spawnAnimStart != 0L) {
-            val time = TimeUtils.millis()
-            var percent = (time - spawnAnimStart).toFloat() / spawnAnimDuration.toFloat()
-            if (reverseSpawnAnim) percent = 1f - percent
-            shader.shader.setUniformf("u_progress", percent)
+        if (spawnAnimPercent != -1f) {
+            shader.shader.setUniformf("u_progress", spawnAnimPercent)
         }
         return true
     }
@@ -1372,14 +1371,18 @@ class CardActor(
         batch.flush()
         if (isShaderSetup) batch.shader = null
         if (!isMarked) return
+        val markedSymbolSize = textureSize * 0.7f
+        if (spawnAnimPercent != -1f) batch.color.a = parentAlpha * spawnAnimPercent
         markedSymbol.getOrNull()?.draw(
             batch,
-            x + drawOffsetX, y + drawOffsetY,
-            textureSize / 2, textureSize / 2,
-            textureSize, textureSize,
+            x + drawOffsetX + textureSize / 2 - markedSymbolSize / 2,
+            y + drawOffsetY + textureSize / 2 - markedSymbolSize / 2,
+            markedSymbolSize / 2, markedSymbolSize / 2,
+            markedSymbolSize, markedSymbolSize,
             scaleX, scaleY,
             rotation
         )
+        batch.color.a = 1f
     }
 
     override fun dispose() {
@@ -1407,16 +1410,18 @@ class CardActor(
         action { inDestroyAnim = false }
     }
 
-    fun spawnAnimation(reverse: Boolean = false): Timeline = Timeline.timeline {
+    fun spawnAnimation(reverse: Boolean = false): Timeline = Timeline.later {
         val duration = 300
-        action {
-            spawnAnimStart = TimeUtils.millis()
-            spawnAnimDuration = duration
-            reverseSpawnAnim = reverse
+        val spawnAnimStart = TimeUtils.millis()
+        delayUntil {
+            val time = TimeUtils.millis()
+            var percent = (time - spawnAnimStart).toFloat() / duration.toFloat()
+            if (reverse) percent = 1f - percent
+            spawnAnimPercent = percent
+            time >= spawnAnimStart + duration
         }
-        delay(duration)
         action {
-            spawnAnimStart = 0
+            spawnAnimPercent = -1f
         }
     }
 
@@ -1506,11 +1511,7 @@ class CardActor(
             removeAction(moveAction)
             removeAction(scaleAction)
             inTriggerPosition = false
-            if (card.inZone(Zone.REVOLVER)) {
-                // TODO: uggglyyyyyyyyyy
-                fixedZIndex = NewRevolver.cardZIndex
-                (controller.revolver.forceGetActor() as? CustomGroup)?.resortZIndices()
-            }
+            (parent as? ZIndexGroup)?.resortZIndices()
         }
     }
 
