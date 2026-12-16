@@ -482,7 +482,7 @@ var snipers = [
         passives: [ hawkeye() ],
         actions: [
             {
-                weight: 8#actionVal,
+                weight: if(enemyAlone(), 8#actionVal, 4#actionVal),
                 action: action_damage(6, 8, false)
             },
             {
@@ -543,7 +543,7 @@ var snipers = [
         passives: [ hawkeye() ],
         actions: [
             {
-                weight: 8#actionVal,
+                weight: if(enemyAlone(), 8#actionVal, 4#actionVal),
                 action: action_damage(8, 10, false)
             },
             {

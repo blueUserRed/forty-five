@@ -104,6 +104,25 @@ object GraphicsConfig {
         }
         ?: throw RuntimeException("no background for biome: '$biome'")
 
+
+    fun isBackgroundDark(background: String): Boolean = config
+        .get<OnjArray>("biomeBackgrounds")
+        .value
+        .flatMap { obj ->
+            obj as OnjObject
+            obj
+                .get<OnjArray>("backgrounds")
+                .value
+                .map {
+                    it as OnjObject
+                    it.get<String>("background") to it.get<Boolean>("isDark")
+                }
+        }
+        .find { it.first == background }
+        ?.second
+        ?: run { illegalState("No background called '$background'") }
+
+
     fun revolverSlotIcon(slot: Int): ResourceHandle = slotIcons[slot - 1]
 
     ///////////////////////////////////////////////////////////////////////////////////////////////////////////

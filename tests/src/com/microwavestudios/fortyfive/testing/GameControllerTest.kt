@@ -197,7 +197,7 @@ abstract class GameControllerTest {
                     weight = { _, _ -> 1 },
                     maxExecutions = -1,
                     selectionConditions = listOf({ _, _ -> controller.turnCounter == turn}),
-                    variants = listOf(EnemyBrain.EnemyActionVariant(1, false)),
+                    variants = listOf(EnemyBrain.EnemyActionVariant.Normal({ _, _ -> 1 })),
                     executions = 0,
                     overrideTitle = null,
                     overrideDescription = null,
@@ -348,6 +348,13 @@ abstract class GameControllerTest {
         override fun toString(): String = "${ANSI.white}(${this@aBaseDamage}${ANSI.white}).${ANSI.cyan}baseDamage ${ANSI.grey}(='${get()}')${ANSI.reset}"
     }
 
+    protected fun AssertionValue<Card?>.aIsMarked(): AssertionValue<Boolean?> = object : AssertionValue<Boolean?>() {
+
+        override fun get(): Boolean? = this@aIsMarked.get()?.isMarked
+
+        override fun toString(): String = "${ANSI.white}(${this@aIsMarked}${ANSI.white}).${ANSI.cyan}isMarked ${ANSI.grey}(='${get()}')${ANSI.reset}"
+    }
+
     protected fun AssertionValue<Enemy>.aCurrentHealth(): AssertionValue<Int> = object : AssertionValue<Int>() {
 
         override fun get(): Int = this@aCurrentHealth.get().currentHealth
@@ -397,6 +404,15 @@ abstract class GameControllerTest {
     ) {
         action { titleStack.push(title) }
         builder()
+        action { titleStack.pop() }
+    }
+
+    internal inline fun Timeline.TimelineBuilderDSL.testLater(
+        title: String,
+        crossinline builder: Timeline.TimelineBuilderDSL.() -> Unit
+    ) {
+        action { titleStack.push(title) }
+        later { builder() }
         action { titleStack.pop() }
     }
 

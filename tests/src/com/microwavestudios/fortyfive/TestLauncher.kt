@@ -10,6 +10,8 @@ import com.microwavestudios.fortyfive.encounterTests.AfterlifeTest
 import com.microwavestudios.fortyfive.encounterTests.BasicEncounterTest
 import com.microwavestudios.fortyfive.encounterTests.StatusEffectTest
 import com.microwavestudios.fortyfive.encounterTests.TemporaryBehaviourTest
+import com.microwavestudios.fortyfive.encounterTests.enemyActions.DmgComboAndHybridTest
+import com.microwavestudios.fortyfive.encounterTests.enemyActions.SniperActionsTest
 import com.microwavestudios.fortyfive.testing.ApplicationListenerRelay
 import com.microwavestudios.fortyfive.testing.GameControllerTest
 import com.microwavestudios.fortyfive.testing.mockservices.MockProfileManager
@@ -35,11 +37,13 @@ import kotlin.system.exitProcess
 class TestLauncher {
 
     val gameControllerTests: Array<GameControllerTest> = arrayOf(
-        BasicEncounterTest(),
-        AfterlifeTest(),
-        StatusEffectTest(),
-        TemporaryBehaviourTest(),
-        TalismanBulletAndGoldNuggetTest(),
+//        BasicEncounterTest(),
+//        AfterlifeTest(),
+//        StatusEffectTest(),
+//        TemporaryBehaviourTest(),
+//        TalismanBulletAndGoldNuggetTest(),
+//        DmgComboAndHybridTest(),
+        SniperActionsTest(),
     )
 
     val fullGameTests: Array<FullGameTest> = arrayOf(

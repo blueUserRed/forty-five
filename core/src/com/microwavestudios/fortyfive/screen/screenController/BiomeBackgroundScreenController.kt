@@ -18,7 +18,8 @@ class BiomeBackgroundScreenController(
 
     private var forceBackground: ResourceHandle? = null
 
-    private var chosenBackground: ResourceHandle? = null
+    var chosenBackground: ResourceHandle? = null
+		private set
 
     override fun init(context: Any?) {
         val background = forceBackground ?: run {
