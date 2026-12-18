@@ -1128,6 +1128,8 @@ class GameControllerImpl(
         }
     } }
 
+    override fun healEnemy(enemy: Enemy, amount: Int): Timeline = enemy.heal(amount)
+
     override fun removeAllPlayerStatusEffectsTimeline(): Timeline = Timeline.timeline {
         action {
             playerStatusEffects.iterateRemoving { effect, remover ->
@@ -1382,7 +1384,13 @@ class GameControllerImpl(
         }
         cardToShoot?.let { card ->
             targetedEnemies
-                .map { it.damage(cardToShoot.curOnShotDamage(controller), isPiercing = cardToShoot.isPiercing) }
+                .map { enemy ->
+                    val cardDamage = cardToShoot.curOnShotDamage(controller)
+                    val modifiedDamage = enemy
+                        .statusEffects
+                        .fold(cardDamage) { acc, cur -> cur.modifyDamageOfBulletShotAtEnemy(card, acc) }
+                    enemy.damage(modifiedDamage, isPiercing = cardToShoot.isPiercing)
+                }
                 .collectTimeline()
                 .let { include(it) }
             // Not handled via event because things like encounter modifiers or

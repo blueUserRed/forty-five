@@ -161,6 +161,8 @@ interface GameController {
 
     fun removeEnemyStatusEffect(enemy: Enemy, effect: StatusEffect): Timeline
 
+    fun healEnemy(enemy: Enemy, amount: Int): Timeline
+
     /**
      * puts a specific [card] from the stack into the hand
      */

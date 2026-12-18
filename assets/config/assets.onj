@@ -226,6 +226,18 @@ textures: [
         file: "blobs/icons/status_effects/hawkeye.png",
     },
     {
+        name: "ethereal_icon",
+        file: "blobs/icons/status_effects/ethereal.png",
+    },
+    {
+        name: "defiant_icon",
+        file: "blobs/icons/status_effects/defiant.png",
+    },
+    {
+        name: "fatigue_icon",
+        file: "blobs/icons/status_effects/fatigue.png",
+    },
+    {
         name: "damage_icon",
         file: "blobs/icons/damage.png",
     },
@@ -280,6 +292,10 @@ textures: [
     {
         name: "target_eliminated_icon",
         file: "blobs/icons/enemy_actions/target_eliminated.png",
+    },
+    {
+        name: "moon_blessing_icon",
+        file: "blobs/icons/enemy_actions/moon_blessing.png",
     },
     {
         name: "deck_icon",

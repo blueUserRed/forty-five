@@ -440,7 +440,10 @@ class Card(
     }
 
     fun curDamage(controller: GameController): Int = damageModifiers
-        .filter { (_, modifier) -> modifier.data.activeChecker(controller, this, modifier.data) }
+        .filter { (_, modifier) ->
+            modifier.data.activeChecker(controller, this, modifier.data) &&
+                    modifier.data.validityChecker(controller, this, modifier.data)
+        }
         .sortedBy { it.first }
         .fold(baseDamage) { acc, (_, modifier) -> ((acc + modifier.damage) * modifier.damageMultiplier).toInt() }
         .coerceAtLeast(0)

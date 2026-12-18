@@ -20,7 +20,7 @@ assets/test_logs
 assets/error_logs/*
 website/out/*
 website/assets/*
-.kotlin/*
+.kotlin
 
 ## Java
 

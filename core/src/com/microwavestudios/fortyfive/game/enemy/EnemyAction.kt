@@ -916,7 +916,26 @@ abstract class EnemyAction(protected val data: EnemyActionData?) {
         }
 
         override fun copy(data: EnemyActionData?): EnemyAction = TargetEliminated(data)
+    }
 
+    class MoonBlessing(private val healAmount: Int, data: EnemyActionData?) : EnemyAction(data) {
+
+        override val defaultTitle: String = "Moon Blessing"
+        override val defaultDescription: String = "Heal other enemies by $healAmount"
+        override val defaultIcon: ResourceHandle = "moon_blessing_icon"
+        override val indicatorText: String = healAmount.toString()
+
+        override fun getTimeline(
+            enemy: Enemy,
+            controller: GameController
+        ): Timeline = Timeline.later {
+            controller.activeEnemies.forEach { otherEnemy ->
+                if (otherEnemy === enemy) return@forEach
+                include(controller.healEnemy(enemy, healAmount))
+            }
+        }
+
+        override fun copy(data: EnemyActionData?): EnemyAction = MoonBlessing(healAmount, data)
     }
 
     data class EnemyActionData(

@@ -41,7 +41,7 @@ class Enemy(
      */
     var currentHealth: Int = health
         private set(value) {
-            FortyFive.logger.debug(logTag, "enemy lives updated: new lives = $field ")
+            FortyFive.logger.debug(logTag, "enemy health updated: new health = $field ")
             val defeated = field > 0 && value <= 0
             field = max(value, -300)
             enemyEvents.fire(HealthChangedEvent)
@@ -162,6 +162,15 @@ class Enemy(
         action {
             currentCover += amount
         }
+    }
+
+    /**
+     * use via [GameController.healEnemy]
+     */
+    fun heal(amount: Int): Timeline = Timeline.later {
+        require(amount > 0) { "heal amount must be positive" }
+        if (isDefeated) return@later
+        currentHealth += amount
     }
 
     /**

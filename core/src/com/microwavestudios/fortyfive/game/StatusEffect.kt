@@ -42,12 +42,7 @@ abstract class StatusEffect(
 
     open fun executeAfterShot(): Timeline? = null
 
-//    open fun executeAfterCardDraw(
-//        isSpecial: Boolean,
-//        amount: Int,
-//        isFromBottom: Boolean,
-//        cards: List<Card>
-//    ): Timeline? = null
+    open fun modifyDamageOfBulletShotAtEnemy(card: Card, originalDamage: Int): Int = originalDamage
 
     open fun executeAfterCardWasPlacedInRevolver(
         card: Card,
@@ -549,6 +544,44 @@ class PoisonImmunity(
     override fun toDisplayString(): String = "${statusTemplate("POISON IMMUNITY")} (${getDisplayText()})"
 }
 
+class Defiant(initialTimes: Int) : StatusEffect("defiant_icon") {
+
+    override val name: String = "defiant"
+
+    private var times = initialTimes
+
+    override fun canStackWith(other: StatusEffect): Boolean = other is Defiant
+
+    override fun stack(other: StatusEffect) {
+        other as Defiant
+        times += other.times
+    }
+
+    override fun executeBeforeStatusEffectApplied(
+        statusEffect: StatusEffect,
+        dontApplyStatusEffect: Promise<Unit>
+    ): Timeline = Timeline.later {
+        if (times < 1) return@later
+        times--
+        dontApplyStatusEffect.resolve(Unit)
+    }
+
+    override fun isStillValid(): Boolean = times > 0
+
+    override fun getDisplayText(): String = times.toString()
+
+    override fun equals(other: Any?): Boolean = other is Defiant
+
+    override fun increment(amount: Int) {
+        times += amount
+    }
+
+    override fun parameterSum(): Int = times
+
+    override fun toDisplayString(): String = "${statusTemplate("DEFIANT")} (${getDisplayText()})"
+
+}
+
 class Weak(turns: Int) : TurnBasedStatusEffect("weak_icon", turns) {
 
     override val name: String = "weak"
@@ -568,6 +601,61 @@ class Weak(turns: Int) : TurnBasedStatusEffect("weak_icon", turns) {
     override fun toDisplayString(): String = "${statusTemplate("WEAK")} (${getDisplayText()})"
 
     override fun equals(other: Any?): Boolean = other is Weak
+
+}
+
+class Fatigue(initialDamage: Int, initialTurns: Int) : StatusEffect("fatigue_icon") {
+
+    private var damage = initialDamage
+    private var turns = initialTurns
+
+    override val name: String = "fatigue"
+
+    private var changeCounter = 0
+
+    override fun canStackWith(other: StatusEffect): Boolean = other is Fatigue
+
+    private fun updateParams(newDamage: Int, newTurns: Int) {
+        damage = newDamage
+        turns = newTurns
+        changeCounter++
+        val counter = changeCounter
+        controller.allCards.forEach { card ->
+            val data = CardModifierData(
+                "Fatigue Effect",
+                keepActive = true,
+                validityChecker = { _, _, _ -> isStillValid() && counter == changeCounter }
+            )
+            val modifier = CardDamageModifier(
+                damage = -damage,
+                data = data
+            )
+            card.addDamageModifier(modifier, controller)
+        }
+    }
+
+    override fun onEffectStart(target: StatusEffectTarget): Timeline = Timeline.later {
+        updateParams(damage, turns)
+    }
+
+    override fun stack(other: StatusEffect) {
+        other as Fatigue
+        updateParams(damage + other.damage, turns + other.turns)
+    }
+
+    override fun isStillValid(): Boolean = turns > 0
+
+    override fun getDisplayText(): String = "$damage, $turns"
+
+    override fun equals(other: Any?): Boolean = other is Fatigue
+
+    override fun increment(amount: Int) {
+        updateParams(damage + amount, turns + amount)
+    }
+
+    override fun parameterSum(): Int = turns + damage
+
+    override fun toDisplayString(): String = "${statusTemplate("FATIGUE")} (${getDisplayText()})"
 
 }
 
@@ -687,6 +775,31 @@ class Hawkeye : PassiveEnemyAction("hawkeye_icon") {
     override fun equals(other: Any?): Boolean = other is Hawkeye
 
     override fun toDisplayString(): String = statusTemplate("HAWKEYE")
+
+}
+
+class Ethereal : PassiveEnemyAction("ethereal_icon") {
+
+    override val name: String = "ethereal"
+
+    private var ignoreDamage = true
+
+    override fun modifyDamageOfBulletShotAtEnemy(
+        card: Card,
+        originalDamage: Int
+    ): Int {
+        if (!ignoreDamage) return originalDamage
+        ignoreDamage = false
+        return 0
+    }
+
+    override fun executeOnTurnBegin(target: StatusEffectTarget): Timeline = Timeline.timeline {
+        action { ignoreDamage = true }
+    }
+
+    override fun equals(other: Any?): Boolean = other is Ethereal
+
+    override fun toDisplayString(): String = statusTemplate("ETHEREAL")
 
 }
 
