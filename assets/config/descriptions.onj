@@ -51,7 +51,7 @@ hoverDetailDescriptions: [
     {
         keyword: "POISON IMMUNITY",
         groupName: "status",
-        description: "$status$POISON IMMUNITY (t)$status$\nThe $status$POISON$status$ Statuseffect can't be applied to this enemy for t turns",
+        description: "$status$POISON IMMUNITY (t)$status$\nThe $status$POISON$status$ statuseffect can't be applied to this enemy for t turns",
     },
     {
         keyword: "OMINOUS",
@@ -67,6 +67,21 @@ hoverDetailDescriptions: [
         keyword: "HAWKEYE",
         groupName: "status",
         description: "$status$HAWKEYE$status$\nWhenever the player draws a card except the first two cards they draw each turn:\nmark a random card in the revolver or hand",
+    },
+    {
+        keyword: "FATIGUE",
+        groupName: "status",
+        description: "$status$FATIGUE (d, t)$status$\nAll bullets get -d dmg for t turns.",
+    },
+    {
+        keyword: "DEFIANT",
+        groupName: "status",
+        description: "$status$DEFIANT (x)$status$\nIgnore the next x statuseffects applied.",
+    },
+    {
+        keyword: "ETHEREAL",
+        groupName: "status",
+        description: "$status$ETHEREAL$status$\nThe first bullet shot at this enemy each turn deals no dmg.",
     },
     {
         keyword: "PROTECTED",

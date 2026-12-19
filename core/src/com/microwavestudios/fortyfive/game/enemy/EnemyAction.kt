@@ -931,7 +931,7 @@ abstract class EnemyAction(protected val data: EnemyActionData?) {
         ): Timeline = Timeline.later {
             controller.activeEnemies.forEach { otherEnemy ->
                 if (otherEnemy === enemy) return@forEach
-                include(controller.healEnemy(enemy, healAmount))
+                include(controller.healEnemy(otherEnemy, healAmount))
             }
         }
 

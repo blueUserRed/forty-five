@@ -1070,6 +1070,24 @@ object GameNamespace {
         Hawkeye()
     }
 
+    @RegisterOnjFunction(schema = "params: []")
+    fun ethereal(): OnjStatusEffect = OnjStatusEffect { _, _, _ ->
+        Ethereal()
+    }
+
+    @RegisterOnjFunction(schema = "use Game; params: [EffectValue]")
+    fun defiant(amount: OnjEffectValue): OnjStatusEffect = OnjStatusEffect { controller, card, skipFirstRotation ->
+        Defiant(getStatusEffectValue(amount, controller, card, 1))
+    }
+
+    @RegisterOnjFunction(schema = "use Game; params: [EffectValue, EffectValue]")
+    fun fatigue(damage: OnjEffectValue, turns: OnjEffectValue): OnjStatusEffect = OnjStatusEffect { controller, card, skipFirstRotation ->
+        Fatigue(
+            getStatusEffectValue(damage, controller, card, 1),
+            getStatusEffectValue(turns, controller, card, 1),
+        )
+    }
+
     //////////////////////////////////////////////////////////////////////////////////
     // Enemy Action Values
     //////////////////////////////////////////////////////////////////////////////////
@@ -1124,6 +1142,12 @@ object GameNamespace {
     @RegisterOnjFunction(schema = "params: []")
     fun enemyNotAlone() = OnjEnemyPredicate { _, controller ->
         controller.allEnemies.size > 1
+    }
+
+    @RegisterOnjFunction(schema = "params: [int, int]")
+    fun actionCycle(cycle: OnjInt, position: OnjInt) = OnjEnemyPredicate { _, controller ->
+        val turn = controller.turnCounter
+        (turn % cycle.value.toInt()) == position.value.toInt() - 1
     }
 
     @RegisterOnjFunction(schema = "use Game; params: [EnemyPredicate, EnemyActionValue, EnemyActionValue]")
@@ -1210,6 +1234,11 @@ object GameNamespace {
     @RegisterOnjFunction(schema = "params: []")
     fun action_targetEliminated(): OnjEnemyAction = OnjEnemyAction(
         EnemyAction.TargetEliminated(null)
+    )
+
+    @RegisterOnjFunction(schema = "params: [int]")
+    fun action_moonBlessing(healAmount: OnjInt): OnjEnemyAction = OnjEnemyAction(
+        EnemyAction.MoonBlessing(healAmount.value.toInt(), null)
     )
 
     //////////////////////////////////////////////////////////////////////////////////

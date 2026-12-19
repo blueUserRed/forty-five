@@ -90,6 +90,20 @@ enemyGroups: [
             },
         ]
     },
+    {
+        groupName: "Moon-Spirit",
+        title: "Moon Spirit",
+        variants: [
+            {
+                name: "Moon-Spirit-1",
+                majorDifficulty: 1
+            },
+//            {
+//                name: "Sniper-2",
+//                majorDifficulty: 2
+//            },
+        ]
+    },
 ],
 
 var outlaws = [
@@ -443,7 +457,7 @@ var scarecrows = [
             },
             {
                 weight: 3#actionVal,
-                action: action_giveEffectSelf(ominous(2#val, 1#val, true)),
+                action: action_giveEffectSelf(ominous(2#val, 1#val, true)), // TODO: fix
                 overrideTitle: "Ominous",
                 overrideDescription: "The enemy gives itself $status$OMINOUS$status$ for the remainder of the encounter",
                 maxExecutions: 1,
@@ -596,6 +610,85 @@ var snipers = [
     },
 ];
 
+var moonSpirits = [
+    {
+        name: "Moon-Spirit-1",
+        title: "Moon Spirit",
+        texture: "enemy_moon_spirit",
+        inherentScale: 0.7,
+        shadowScale: 1.2,
+        baseHealth: 80,
+        passives: [ ethereal(), defiant(2#val) ],
+        actions: [
+            {
+                weight: 1#actionVal,
+                action: action_damage(6, 8, false),
+                selectionConditions: [ actionCycle(3, 1) ]
+            },
+            {
+                weight: 1#actionVal,
+                action: action_moonBlessing(6),
+                variants: [
+                    $DmgHybrid {
+                        weight: 1#actionVal,
+                        min: 3, max: 5,
+                        isPiercing: false
+                    }
+                ],
+                selectionConditions: [ actionCycle(3, 2), enemyNotAlone() ]
+            },
+            {
+                weight: 1#actionVal,
+                action: action_damage(6, 8, false),
+                selectionConditions: [ actionCycle(3, 2), enemyAlone() ]
+            },
+            {
+                weight: 1#actionVal,
+                action: action_givePlayerStatus(fatigue(2#val, 1#val)),
+                selectionConditions: [ actionCycle(3, 3) ]
+            },
+        ]
+    },
+    {
+        name: "Moon-Spirit-2",
+        title: "Moon Spirit",
+        texture: "enemy_moon_spirit",
+        inherentScale: 0.7,
+        shadowScale: 1.2,
+        baseHealth: 100,
+        passives: [ ethereal(), defiant(2#val) ],
+        actions: [
+            {
+                weight: 1#actionVal,
+                action: action_damage(8, 11, false),
+                selectionConditions: [ actionCycle(3, 1) ]
+            },
+            {
+                weight: 1#actionVal,
+                action: action_moonBlessing(10),
+                variants: [
+                    $DmgHybrid {
+                        weight: 1#actionVal,
+                        min: 4, max: 8,
+                        isPiercing: false
+                    }
+                ],
+                selectionConditions: [ actionCycle(3, 2), enemyNotAlone() ]
+            },
+            {
+                weight: 1#actionVal,
+                action: action_damage(8, 11, false),
+                selectionConditions: [ actionCycle(3, 2), enemyAlone() ]
+            },
+            {
+                weight: 1#actionVal,
+                action: action_givePlayerStatus(fatigue(3#val, 1#val)),
+                selectionConditions: [ actionCycle(3, 3) ]
+            },
+        ]
+    },
+];
+
 enemies: [
 
     {
@@ -614,6 +707,7 @@ enemies: [
     ...fangs,
     ...scarecrows,
     ...snipers,
+    ...moonSpirits,
 
 /////////////////////////////////////////////////////////////////////////////////////////////
 /////////////////////////////////////////////////////////////////////////////////////////////

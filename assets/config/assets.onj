@@ -931,6 +931,10 @@ textures: [
         file: "blobs/enemies/scarecrow/scarecrow.png"
     },
     {
+        name: "enemy_moon_spirit",
+        file: "blobs/enemies/moon_spirit/moon_spirit.png"
+    },
+    {
         name: "encounter_modifier_frost",
         file: "blobs/encounter_modifier/frost.png"
     },
