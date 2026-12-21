@@ -9,7 +9,6 @@ import com.badlogic.gdx.scenes.scene2d.Actor
 import com.badlogic.gdx.scenes.scene2d.Group
 import com.badlogic.gdx.scenes.scene2d.Touchable
 import com.badlogic.gdx.scenes.scene2d.actions.AlphaAction
-import com.badlogic.gdx.scenes.scene2d.actions.MoveToAction
 import com.badlogic.gdx.scenes.scene2d.utils.Drawable
 import com.badlogic.gdx.utils.Align
 import com.badlogic.gdx.utils.TimeUtils
@@ -18,7 +17,6 @@ import com.badlogic.gdx.utils.viewport.Viewport
 import com.microwavestudios.fortyfive.FortyFive
 import com.microwavestudios.fortyfive.animation.AnimState
 import com.microwavestudios.fortyfive.animation.xPositionAbstractProperty
-import com.microwavestudios.fortyfive.audio.ThemeDataPoint
 import com.microwavestudios.fortyfive.audio.ThemeDataPoints
 import com.microwavestudios.fortyfive.game.BannerAnimation
 import com.microwavestudios.fortyfive.game.EncounterModifier
@@ -31,8 +29,8 @@ import com.microwavestudios.fortyfive.game.controller.EncounterContext
 import com.microwavestudios.fortyfive.game.controller.GameController
 import com.microwavestudios.fortyfive.game.controller.GameControllerImpl
 import com.microwavestudios.fortyfive.game.enemy.Enemy
+import com.microwavestudios.fortyfive.game.enemy.EnemyOverlayActor
 import com.microwavestudios.fortyfive.game.enemy.NextEnemyAction
-import com.microwavestudios.fortyfive.game.enemy.StatusBar
 import com.microwavestudios.fortyfive.keyInput.GameInputs
 import com.microwavestudios.fortyfive.keyInput.InputManager
 import com.microwavestudios.fortyfive.keyInput.KeyboardFocusable
@@ -55,7 +53,6 @@ import com.microwavestudios.fortyfive.screen.actors.AnimatedActor
 import com.microwavestudios.fortyfive.screen.actors.CustomAlign
 import com.microwavestudios.fortyfive.screen.actors.FlexDirection
 import com.microwavestudios.fortyfive.screen.actors.setText
-import com.microwavestudios.fortyfive.screen.commonComponents.DefaultEnemyActor
 import com.microwavestudios.fortyfive.screen.commonComponents.DetailWidget
 import com.microwavestudios.fortyfive.screen.commonComponents.EnemyActorFactory
 import com.microwavestudios.fortyfive.screen.screenBuilder.ScreenCreator
@@ -1268,9 +1265,21 @@ class EncounterScreen : ScreenCreator(), EncounterScreenOffsetProvider {
         enemies.forEachIndexed { index, enemy ->
             val (coords, bgScale) = bgScreenController.enemyCoordsForChosenBackground()[index + indexOff]
             val enemyActor = EnemyActorFactory.createEnemyActor(enemy, event.controller)
-            enemyActor.createActor(
+            val enemyImageActor = enemyActor.createActor(
                 enemyParent, this@EncounterScreen, coords, bgScale, this@EncounterScreen, { actionIndicator(it) }
             )
+            with(enemyParent) {
+                val overlay = EnemyOverlayActor(screen)
+                actor(overlay)
+                overlay.onUpdate {
+                    val (aX, aY) = enemyImageActor.localToAscendantCoordinates(enemyParent, Vector2())
+                    overlay.x = aX
+                    overlay.y = aY
+                    overlay.width = enemyImageActor.width
+                    overlay.height = enemyImageActor.height
+                }
+                enemy.setOverlay(overlay)
+            }
         }
     }
 

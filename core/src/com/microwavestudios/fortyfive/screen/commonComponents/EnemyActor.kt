@@ -2,6 +2,7 @@ package com.microwavestudios.fortyfive.screen.commonComponents
 
 import com.badlogic.gdx.math.Interpolation
 import com.badlogic.gdx.math.Vector2
+import com.badlogic.gdx.scenes.scene2d.Actor
 import com.badlogic.gdx.scenes.scene2d.Touchable
 import com.badlogic.gdx.scenes.scene2d.actions.MoveToAction
 import com.microwavestudios.fortyfive.game.controller.GameController
@@ -20,8 +21,10 @@ import com.microwavestudios.fortyfive.screen.screens.EncounterScreen.UpdateUiEve
 import com.microwavestudios.fortyfive.screen.screens.EncounterScreenOffsetProvider
 import com.microwavestudios.fortyfive.utils.Timeline
 
+@PluginApi
 interface EnemyActor {
 
+    @PluginApi
     fun createActor(
         parent: CustomGroup,
         creator: ScreenCreator,
@@ -29,7 +32,7 @@ interface EnemyActor {
         bgScale: Float,
         offsetProvider: EncounterScreenOffsetProvider,
         defaultActionIndicatorCreator: CustomGroup.(Enemy) -> Unit,
-    )
+    ): Actor
 
 }
 
@@ -72,10 +75,15 @@ class DefaultEnemyActor(
         bgScale: Float,
         offsetProvider: EncounterScreenOffsetProvider,
         defaultActionIndicatorCreator: CustomGroup.(Enemy) -> Unit,
-    ) {
-        with(creator) {
-            createWithReceiver(parent, coords, bgScale, offsetProvider, defaultActionIndicatorCreator)
+    ): Actor {
+        val enemyActor = with(creator) {
+            createWithReceiver(
+                parent, coords,
+                bgScale, offsetProvider,
+                defaultActionIndicatorCreator
+            )
         }
+        return enemyActor
     }
 
     private fun ScreenCreator.createWithReceiver(
@@ -84,9 +92,10 @@ class DefaultEnemyActor(
         bgScale: Float,
         offsetProvider: EncounterScreenOffsetProvider,
         defaultActionIndicatorCreator: CustomGroup.(Enemy) -> Unit,
-    ) = with(parent) {
+    ): Actor = with(parent) {
         val enemy = enemy
         val gameEvents = controller.gameEvents
+        val enemyActor: Actor
         box {
             enemy.actor = this
             flexDirection = FlexDirection.COLUMN
@@ -178,6 +187,7 @@ class DefaultEnemyActor(
                         isVisible = false
                     }
                 }
+                enemyActor = enemyImage
 
                 image {
                     backgroundHandle = "enemy_gravestone"
@@ -240,6 +250,7 @@ class DefaultEnemyActor(
             }
 
         }
+        return enemyActor
     }
 
 }

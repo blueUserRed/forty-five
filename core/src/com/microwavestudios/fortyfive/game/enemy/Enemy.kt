@@ -36,6 +36,8 @@ class Enemy(
 
     var actor: Actor? = null
 
+    private lateinit var overlay: EnemyOverlay
+
     /**
      * the current lives of this enemy
      */
@@ -71,6 +73,10 @@ class Enemy(
             val effect = it(controller, null, false)
             include(controller.tryApplyStatusEffectToEnemyTimeline(effect, this@Enemy))
         }
+    }
+
+    fun setOverlay(overlay: EnemyOverlay) {
+        this.overlay = overlay
     }
 
     fun chooseNewAction(
@@ -171,6 +177,7 @@ class Enemy(
         require(amount > 0) { "heal amount must be positive" }
         if (isDefeated) return@later
         currentHealth += amount
+        include(overlay.healAnimationTimeline())
     }
 
     /**
