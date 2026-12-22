@@ -28,13 +28,10 @@ import com.microwavestudios.fortyfive.resources.ResourceHandle
 import com.microwavestudios.fortyfive.screen.RenderableScreen
 import com.microwavestudios.fortyfive.utils.*
 
-class RenderPipeline(screen: RenderableScreen) : ResourceBorrower {
+class RenderPipeline(private var screen: RenderableScreen) : ResourceBorrower {
 
-    private var screen = screen
-
-    private val _lifetime = EndableLifetime()
     val lifetime: Lifetime
-        get() = _lifetime
+        field = EndableLifetime()
 
     private val batch: SpriteBatch = SpriteBatch().also { lifetime.tieDisposable(it) }
 
@@ -85,11 +82,6 @@ class RenderPipeline(screen: RenderableScreen) : ResourceBorrower {
         shaderPostProcessingStep(parryShader.getOrError())
     }
 
-    init {
-//        val testShader = FortyFive.resourceManager.forceGet<BetterShader>(this, lifetime, "heal_shader")
-//        additionalPostProcessingSteps.add(shaderPostProcessingStep(testShader))
-    }
-
     private fun shaderPostProcessingStep(shader: BetterShader): (source: FrameBuffer) -> Unit = { source ->
         val viewport = screen.viewport
         batch.shader = shader.shader
@@ -103,6 +95,10 @@ class RenderPipeline(screen: RenderableScreen) : ResourceBorrower {
         )
         batch.flush()
         batch.shader = null
+    }
+
+    fun addShaderPostProcessingStep(shader: BetterShader) {
+        additionalPostProcessingSteps.add(shaderPostProcessingStep(shader))
     }
 
     fun render(deltaTime: Float) {
@@ -352,7 +348,7 @@ class RenderPipeline(screen: RenderableScreen) : ResourceBorrower {
     }
 
     fun dispose() {
-        _lifetime.die()
+        lifetime.die()
         earlyRenderTasks.forEach { it.dispose() }
         lateRenderTasks.forEach { it.dispose() }
     }

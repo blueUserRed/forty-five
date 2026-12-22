@@ -83,7 +83,10 @@ class Enemy(
         controller: GameController,
         difficulty: Double,
     ) {
-        val action = brain.selectAction(this, controller, difficulty)
+        val selectedAction = brain.selectAction(this, controller, difficulty)
+        val action = controller
+            .encounterBehaviours
+            .fold(selectedAction) { acc, cur -> cur.modifyChosenEnemyAction(acc) }
         nextEnemyAction = action
         when (action) {
             is NextEnemyAction.ShownEnemyAction -> {

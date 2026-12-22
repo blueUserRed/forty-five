@@ -31,6 +31,8 @@ abstract class EnemyAction(protected val data: EnemyActionData?) {
     open val hasIndicatorText: Boolean = true
     abstract val indicatorText: String
 
+    open val isSpecial: Boolean = true
+
     val title: String
         get() = data?.overrideTitle ?: defaultTitle
 
@@ -197,6 +199,8 @@ abstract class EnemyAction(protected val data: EnemyActionData?) {
             get() = buildIndicatorText(damage, data, isPiercing, ::getAdditionalDamage)
 
         val parryResult: Promise<Int> = Promise()
+
+        override val isSpecial: Boolean = false
 
         override fun onSelected(
             enemy: Enemy,
@@ -496,6 +500,8 @@ abstract class EnemyAction(protected val data: EnemyActionData?) {
         override val defaultTitle: String = "Attack"
         override val defaultIcon: ResourceHandle = "damage_icon"
 
+        override val isSpecial: Boolean = false
+
         override val defaultDescription: String
             get() = data?.let { data ->
                 buildDefaultDescription(
@@ -544,6 +550,8 @@ abstract class EnemyAction(protected val data: EnemyActionData?) {
     class ApplyCover(val min: Int, val max: Int, data: EnemyActionData?) : EnemyAction(data) {
 
         private var cover: Int? = null
+
+        override val isSpecial: Boolean = false
 
         override val defaultTitle: String = "Shield"
 

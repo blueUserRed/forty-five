@@ -38,7 +38,7 @@ sealed class EncounterModifier {
         override val displayName: String = "Bewitched Mist"
         override val iconHandle: ResourceHandle = "encounter_modifier_bewitched_mist_icon"
         override val description: String = "Revolver rotations are inverted."
-        override val difficultyChange: Float = 0.1f
+        override val difficultyChange: Float = -0.2f
 
         override fun behaviours(): List<EncounterBehaviour> = listOf(EncounterBehaviour.MirrorRevolverRotations)
     }
@@ -65,7 +65,7 @@ sealed class EncounterModifier {
         override val displayName: String = "An Offer you can't refuse"
         override val iconHandle: ResourceHandle = "encounter_modifier_offer_you_cant_refuse_icon"
         override val description: String = "All bullets cost 1 less, but shooting the revolver costs 1 reserve."
-        override val difficultyChange: Float = -0.2f
+        override val difficultyChange: Float = -0.35f
 
         override fun behaviours(): List<EncounterBehaviour> = listOf(
             EncounterBehaviour.ChangeBulletCost(-1, "An offer you cant refuse"),
@@ -100,6 +100,15 @@ sealed class EncounterModifier {
         override fun behaviours(): List<EncounterBehaviour> = listOf(EncounterBehaviour.Confused)
     }
 
+    data object Fog : EncounterModifier() {
+        override val displayName: String = "Fog"
+        override val iconHandle: ResourceHandle = "encounter_modifier_fog_icon"
+        override val description: String = "All special enemy actions are hidden."
+        override val difficultyChange: Float = 1f
+
+        override fun behaviours(): List<EncounterBehaviour> = listOf(EncounterBehaviour.Fog)
+    }
+
     abstract val displayName: String
     abstract val iconHandle: ResourceHandle
     abstract val description: String
@@ -120,6 +129,7 @@ sealed class EncounterModifier {
             "bulletskipping" -> BulletSkipping
             "sacrifice" -> Sacrifice
             "confused" -> Confused
+            "fog" -> Fog
             else -> throw RuntimeException("Unknown Encounter Modifier: $name")
         }
 

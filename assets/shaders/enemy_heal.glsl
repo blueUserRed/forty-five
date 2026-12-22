@@ -23,13 +23,6 @@ out vec4 outColor;
 %uniform u_perlin512x512
 %uniform u_time
 
-vec4 glow(float glow, vec3 origColor) {
-    vec3 gold = vec3(0.990, 0.909, 0.319);
-    vec3 mixed = origColor + (gold * glow);
-    vec4 withAlpha = vec4(mixed, glow);
-    return withAlpha;
-}
-
 void main() {
     vec3 magenta = vec3(182.0, 109.0, 202.0) / vec3(255.0);
     vec3 blue = vec3(97.0, 255.0, 226.0) / vec3(255.0);

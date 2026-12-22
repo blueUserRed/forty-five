@@ -99,23 +99,20 @@ encounterModifierPools: [
         modifiers: []
     },
     {
-        majorDifficulty: 2,
-        modifierProbability: 0.3,
+        majorDifficulty: 1,
+        modifierProbability: 1.0,
         maxModifiers: 1,
-        modifiers: [ "rain", "moist", "bewitchedMist", "frost" ]
+        modifiers: [ "Fog" ]
     },
-    {
-        majorDifficulty: 3,
-        modifierProbability: 0.5,
-        maxModifiers: 2,
-        modifiers: [ "rain", "moist", "bewitchedMist", "frost" ]
-    },
-    {
-        majorDifficulty: 5,
-        modifierProbability: 0.7,
-        maxModifiers: 3,
-        modifiers: [ "rain", "moist", "bewitchedMist", "frost" ]
-    },
+//    {
+//        majorDifficulty: 2,
+//        modifierProbability: 0.4,
+//        maxModifiers: 2,
+//        modifiers: [
+//            "rain", "moist", "BewitchedMist", "frost", "AnOfferYouCantRefuse",
+//            "BulletSkipping", "Sacrifice", "Confused", "Fog",
+//        ]
+//    },
 ],
 
 encounterModifierBlacklist: [

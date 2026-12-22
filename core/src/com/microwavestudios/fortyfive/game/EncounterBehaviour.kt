@@ -13,6 +13,9 @@ import com.microwavestudios.fortyfive.game.controller.GameController
 import com.microwavestudios.fortyfive.game.controller.GameControllerImpl
 import com.microwavestudios.fortyfive.game.controller.GameControllerImpl.Zone
 import com.microwavestudios.fortyfive.game.controller.RevolverRotation
+import com.microwavestudios.fortyfive.game.enemy.NextEnemyAction
+import com.microwavestudios.fortyfive.rendering.BetterShader
+import com.microwavestudios.fortyfive.resources.ResourceBorrower
 import com.microwavestudios.fortyfive.screen.RenderableScreen
 import com.microwavestudios.fortyfive.utils.Timeline
 import kotlin.math.max
@@ -316,6 +319,30 @@ abstract class EncounterBehaviour {
         }
     }
 
+    object Fog : EncounterBehaviour(), ResourceBorrower {
+
+        override fun onStart(controller: GameController) {
+            controller.screen.afterMs(0) { doShader(controller) }
+        }
+
+        private fun doShader(controller: GameController) {
+            val shader = FortyFive.resourceManager.request<BetterShader>(
+                this, controller.screen.lifetime, "fog_shader"
+            )
+            shader.then { shader ->
+                if (FortyFive.currentScreen !== controller.screen) return@then
+                FortyFive.currentRenderPipeline!!.addShaderPostProcessingStep(shader)
+            }
+        }
+
+        override fun modifyChosenEnemyAction(enemyAction: NextEnemyAction): NextEnemyAction = when (enemyAction) {
+            is NextEnemyAction.ShownEnemyAction if (enemyAction.action.isSpecial) -> {
+                NextEnemyAction.HiddenEnemyAction(enemyAction.action)
+            }
+            else -> enemyAction
+        }
+    }
+
     open fun update(controller: GameController) {}
 
     open fun onStart(controller: GameController) {}
@@ -351,5 +378,7 @@ abstract class EncounterBehaviour {
     open fun canShootRevolver(controller: GameController): Boolean = true
 
     open fun modifyReserves(controller: GameController, reserves: Int): Int = reserves
+
+    open fun modifyChosenEnemyAction(enemyAction: NextEnemyAction): NextEnemyAction = enemyAction
 
 }

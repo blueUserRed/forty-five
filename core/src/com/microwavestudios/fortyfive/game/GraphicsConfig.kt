@@ -58,27 +58,6 @@ object GraphicsConfig {
         velocityRamp = 1.2f
     )
 
-    fun encounterModifierDisplayName(modifier: EncounterModifier): String {
-        val name = (modifier::class.simpleName ?: "").lowerCaseFirstChar()
-        val config = encounterModifierConfig.getOr<OnjObject?>(name, null)
-            ?: throw RuntimeException("unknown encounter modifier: $name")
-        return config.get<String>("displayName")
-    }
-
-    fun encounterModifierIcon(modifier: EncounterModifier): String {
-        val name = (modifier::class.simpleName ?: "").lowerCaseFirstChar()
-        val config = encounterModifierConfig.getOr<OnjObject?>(name, null)
-            ?: throw RuntimeException("unknown encounter modifier: $name")
-        return config.get<String>("icon")
-    }
-
-    fun encounterModifierDescription(modifier: EncounterModifier): String {
-        val name = (modifier::class.simpleName ?: "").lowerCaseFirstChar()
-        val config = encounterModifierConfig.getOr<OnjObject?>(name, null)
-            ?: throw RuntimeException("unknown encounter modifier: $name")
-        return config.get<String>("description")
-    }
-
     fun cardFont(borrower: ResourceBorrower, screen: RenderableScreen): Promise<PixmapFont> =
         FortyFive.resourceManager.request(borrower, screen.lifetime, cardFont)
 
@@ -154,8 +133,6 @@ object GraphicsConfig {
         slotIcons = Array(5) {
             slotIconConfig.get<String>((it + 1).toString())
         }
-
-        encounterModifierConfig = config.get<OnjObject>("encounterModifiers")
     }
 
     private var cardFont by Delegates.notNull<String>()
@@ -168,8 +145,6 @@ object GraphicsConfig {
     private var damageOverlayFadeOut by Delegates.notNull<Int>()
 
     private lateinit var slotIcons: Array<ResourceHandle>
-
-    private lateinit var encounterModifierConfig: OnjObject
 
     private lateinit var config: OnjObject
 

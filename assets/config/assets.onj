@@ -362,6 +362,10 @@ textures: [
         file: "blobs/icons/encounter_modifier/confused.png"
     },
     {
+        name: "encounter_modifier_fog_icon",
+        file: "blobs/icons/encounter_modifier/fog.png"
+    },
+    {
         name: "player_bar",
         file: "blobs/encounter_screen/player_bar.png"
     },
@@ -1370,6 +1374,12 @@ shaders: [
     {
         name: "gaussian_blur_shader",
         file: "shaders/gaussian_blur.glsl",
+        constantArgs: {
+        }
+    },
+    {
+        name: "fog_shader",
+        file: "shaders/fog.glsl",
         constantArgs: {
         }
     },
