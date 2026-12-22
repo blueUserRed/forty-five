@@ -326,6 +326,42 @@ textures: [
         file: "blobs/icons/talismans/lasso.png",
     },
     {
+        name: "encounter_modifier_frost_icon",
+        file: "blobs/icons/encounter_modifier/frost.png"
+    },
+    {
+        name: "encounter_modifier_rain_icon",
+        file: "blobs/icons/encounter_modifier/rain.png"
+    },
+    {
+        name: "encounter_modifier_moist_icon",
+        file: "blobs/icons/encounter_modifier/moist.png"
+    },
+    {
+        name: "encounter_modifier_steel_nerves_icon",
+        file: "blobs/icons/encounter_modifier/steel_nerves.png"
+    },
+    {
+        name: "encounter_modifier_bewitched_mist_icon",
+        file: "blobs/icons/encounter_modifier/bewitched_mist.png"
+    },
+    {
+        name: "encounter_modifier_offer_you_cant_refuse_icon",
+        file: "blobs/icons/encounter_modifier/offer_you_cant_refuse.png"
+    },
+    {
+        name: "encounter_modifier_sacrifice_icon",
+        file: "blobs/icons/encounter_modifier/sacrifice.png"
+    },
+    {
+        name: "encounter_modifier_bullet_skipping_icon",
+        file: "blobs/icons/encounter_modifier/bullet_skipping.png"
+    },
+    {
+        name: "encounter_modifier_confused_icon",
+        file: "blobs/icons/encounter_modifier/confused.png"
+    },
+    {
         name: "player_bar",
         file: "blobs/encounter_screen/player_bar.png"
     },
@@ -935,30 +971,6 @@ textures: [
         file: "blobs/enemies/moon_spirit/moon_spirit.png"
     },
     {
-        name: "encounter_modifier_frost",
-        file: "blobs/encounter_modifier/frost.png"
-    },
-    {
-        name: "encounter_modifier_rain",
-        file: "blobs/encounter_modifier/rain.png"
-    },
-    {
-        name: "encounter_modifier_moist",
-        file: "blobs/encounter_modifier/moist.png"
-    },
-    {
-        name: "encounter_modifier_steel_nerves",
-        file: "blobs/encounter_modifier/steel_nerves.png"
-    },
-    {
-        name: "encounter_modifier_bewitched_mist",
-        file: "blobs/encounter_modifier/bewitched_mist.png"
-    },
-    {
-        name: "encounter_modifier_lookalike",
-        file: "blobs/encounter_modifier/lookalike.png"
-    },
-    {
         name: "common_button_default",
         file: "blobs/common/button/default.png"
     },
@@ -1404,7 +1416,7 @@ shaders: [
         name: "enemy_heal_shader",
         file: "shaders/enemy_heal.glsl",
         constantArgs: {
-            timeOffset: 200.0
+            timeOffset: 0.2
         }
     },
 ],

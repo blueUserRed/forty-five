@@ -350,9 +350,9 @@ class MapScreen : ScreenCreator() {
             flexDirection = FlexDirection.ROW
             verticalAlign = CustomAlign.CENTER
             horizontalAlign = CustomAlign.SPACE_AROUND
-            val icon = GraphicsConfig.encounterModifierIcon(modifier)
-            val name = GraphicsConfig.encounterModifierDisplayName(modifier)
-            val description = GraphicsConfig.encounterModifierDescription(modifier)
+            val icon = modifier.iconHandle
+            val name = modifier.displayName
+            val description = modifier.description
 
             relativeWidth(100f)
             syncHeight()

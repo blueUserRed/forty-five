@@ -41,7 +41,10 @@ class EnemyOverlayActor(screen: RenderableScreen) : CustomGroup(screen), EnemyOv
     }
 
     override fun healAnimationTimeline(): Timeline = Timeline.timeline {
-        action { inHealAnim = true }
+        action {
+            inHealAnim = true
+            shader.then { it.resetReferenceTime() }
+        }
         delay(1000)
         action { inHealAnim = false }
     }

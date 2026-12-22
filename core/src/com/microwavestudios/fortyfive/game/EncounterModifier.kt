@@ -18,7 +18,7 @@ sealed class EncounterModifier {
 
     data object Rain : EncounterModifier() {
         override val displayName: String = "Rain"
-        override val iconHandle: ResourceHandle = "encounter_modifier_rain"
+        override val iconHandle: ResourceHandle = "encounter_modifier_rain_icon"
         override val description: String = "Status effects don't work."
         override val difficultyChange: Float = 0.2f
 
@@ -27,7 +27,7 @@ sealed class EncounterModifier {
 
     data object Frost : EncounterModifier() {
         override val displayName: String = "Frost"
-        override val iconHandle: ResourceHandle = "encounter_modifier_frost"
+        override val iconHandle: ResourceHandle = "encounter_modifier_frost_icon"
         override val description: String = "The revolver doesn't turn. Everlasting doesn't work."
         override val difficultyChange: Float = 1f
 
@@ -36,25 +36,16 @@ sealed class EncounterModifier {
 
     data object BewitchedMist : EncounterModifier() {
         override val displayName: String = "Bewitched Mist"
-        override val iconHandle: ResourceHandle = "encounter_modifier_bewitched_mist"
+        override val iconHandle: ResourceHandle = "encounter_modifier_bewitched_mist_icon"
         override val description: String = "Revolver rotations are inverted."
         override val difficultyChange: Float = 0.1f
 
         override fun behaviours(): List<EncounterBehaviour> = listOf(EncounterBehaviour.MirrorRevolverRotations)
     }
 
-    data object Lookalike : EncounterModifier() {
-        override val displayName: String = "Lookalike"
-        override val iconHandle: ResourceHandle = "encounter_modifier_lookalike"
-        override val description: String = "Whenever you place a bullet in the revolver, you get a copy of it in your hand."
-        override val difficultyChange: Float = 0f // this modifier is so broken that correcting for it would be useless anyway
-
-        override fun behaviours(): List<EncounterBehaviour> = listOf(EncounterBehaviour.Lookalike)
-    }
-
     data object Moist : EncounterModifier() {
         override val displayName: String = "Moist"
-        override val iconHandle: ResourceHandle = "encounter_modifier_moist"
+        override val iconHandle: ResourceHandle = "encounter_modifier_moist_icon"
         override val description: String = "Every bullet in the revolver loses one damage every time it turns."
         override val difficultyChange: Float = 0.5f
 
@@ -63,25 +54,16 @@ sealed class EncounterModifier {
 
     class SteelNerves : EncounterModifier() {
         override val displayName: String = "Steel Nerves"
-        override val iconHandle: ResourceHandle = "encounter_modifier_steel_nerves"
+        override val iconHandle: ResourceHandle = "encounter_modifier_steel_nerves_icon"
         override val description: String = "The revolver shoots automatically every ten seconds."
         override val difficultyChange: Float = 0.5f
 
         override fun behaviours(): List<EncounterBehaviour> = listOf(EncounterBehaviour.SteelNerves())
     }
 
-    data object DrawOneMoreCard : EncounterModifier() {
-        override val displayName: String = "DrawOneMoreCard"
-        override val iconHandle: ResourceHandle = "encounter_modifier_rain"
-        override val description: String = ""
-        override val difficultyChange: Float = 0f
-
-        override fun behaviours(): List<EncounterBehaviour> = listOf(EncounterBehaviour.DrawMoreCards(1))
-    }
-
     data object AnOfferYouCantRefuse : EncounterModifier() {
         override val displayName: String = "An Offer you can't refuse"
-        override val iconHandle: ResourceHandle = "encounter_modifier_rain"
+        override val iconHandle: ResourceHandle = "encounter_modifier_offer_you_cant_refuse_icon"
         override val description: String = "All bullets cost 1 less, but shooting the revolver costs 1 reserve."
         override val difficultyChange: Float = -0.2f
 
@@ -93,7 +75,7 @@ sealed class EncounterModifier {
 
     data object BulletSkipping : EncounterModifier() {
         override val displayName: String = "Bullet Skipping"
-        override val iconHandle: ResourceHandle = "encounter_modifier_rain"
+        override val iconHandle: ResourceHandle = "encounter_modifier_bullet_skipping_icon"
         override val description: String = "When a bullet shoots, it turns twice, skipping the slot in between."
         override val difficultyChange: Float = -0.2f
 
@@ -102,25 +84,16 @@ sealed class EncounterModifier {
 
     data object Sacrifice : EncounterModifier() {
         override val displayName: String = "Sacrifice"
-        override val iconHandle: ResourceHandle = "encounter_modifier_rain"
+        override val iconHandle: ResourceHandle = "encounter_modifier_sacrifice_icon"
         override val description: String = "At the beginning of every turn, destroy target bullet."
         override val difficultyChange: Float = 0.65f
 
         override fun behaviours(): List<EncounterBehaviour> = listOf(EncounterBehaviour.Sacrifice)
     }
 
-    data object SorryNotSorry : EncounterModifier() {
-        override val displayName: String = "Sorry not Sorry"
-        override val iconHandle: ResourceHandle = "encounter_modifier_rain"
-        override val description: String = "At the beginning of every turn, return a random Bullet back to your hand."
-        override val difficultyChange: Float = 0.0f
-
-        override fun behaviours(): List<EncounterBehaviour> = listOf(EncounterBehaviour.SorryNotSorry)
-    }
-
     data object Confused : EncounterModifier() {
         override val displayName: String = "Confused"
-        override val iconHandle: ResourceHandle = "encounter_modifier_rain"
+        override val iconHandle: ResourceHandle = "encounter_modifier_confused_icon"
         override val description: String = "The revolver rotates when a card is placed down, not when it is shot. Everlasting doesn't work."
         override val difficultyChange: Float = 0.2f
 
@@ -142,13 +115,10 @@ sealed class EncounterModifier {
             "frost" -> Frost
             "bewitchedmist" -> BewitchedMist
             "steelnerves" -> SteelNerves()
-            "lookalike" -> Lookalike
             "moist" -> Moist
-            "drawonemorecard" -> DrawOneMoreCard
             "anofferyoucantrefuse" -> AnOfferYouCantRefuse
             "bulletskipping" -> BulletSkipping
             "sacrifice" -> Sacrifice
-            "sorrynotsorry" -> SorryNotSorry
             "confused" -> Confused
             else -> throw RuntimeException("Unknown Encounter Modifier: $name")
         }
