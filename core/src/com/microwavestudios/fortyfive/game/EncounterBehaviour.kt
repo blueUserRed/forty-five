@@ -388,6 +388,23 @@ abstract class EncounterBehaviour {
         }
     }
 
+    class SneakAttack : EncounterBehaviour() {
+
+        private var isSneaky: Boolean = true
+
+        override fun executeAfterRevolverWasShot(
+            card: Card?,
+            controller: GameController
+        ): Timeline = Timeline.later {
+            if (card != null) isSneaky = false
+        }
+
+        override fun modifyChosenEnemyAction(enemyAction: NextEnemyAction): NextEnemyAction {
+            if (isSneaky) return NextEnemyAction.None
+            return enemyAction
+        }
+    }
+
 
     open fun update(controller: GameController) {}
 

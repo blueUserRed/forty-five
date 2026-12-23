@@ -136,6 +136,17 @@ sealed class EncounterModifier {
         )
     }
 
+    data object SneakAttack : EncounterModifier() {
+        override val displayName: String = "Sneak Attack"
+        override val iconHandle: ResourceHandle = "encounter_modifier_sneak_attack_icon"
+        override val description: String = "The enemies won't attack as long as you don't shoot a bullet at them."
+        override val difficultyChange: Float = 0.25f
+
+        override fun behaviours(): List<EncounterBehaviour> = listOf(
+            EncounterBehaviour.SneakAttack()
+        )
+    }
+
     abstract val displayName: String
     abstract val iconHandle: ResourceHandle
     abstract val description: String
@@ -159,6 +170,7 @@ sealed class EncounterModifier {
             "fog" -> Fog
             "moneyfornothing" -> MoneyForNothing
             "drunk" -> Drunk
+            "sneakattack" -> SneakAttack
             else -> throw RuntimeException("Unknown Encounter Modifier: $name")
         }
 
