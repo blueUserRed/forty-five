@@ -1272,6 +1272,7 @@ class EncounterScreen : ScreenCreator(), EncounterScreenOffsetProvider {
             with(enemyParent) {
                 val overlay = EnemyOverlayActor(screen)
                 actor(overlay)
+                overlay.touchable = Touchable.disabled
                 overlay.onUpdate {
                     val (aX, aY) = enemyImageActor.localToAscendantCoordinates(enemyParent, Vector2())
                     overlay.x = aX

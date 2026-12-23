@@ -37,8 +37,8 @@ cards: [
     {
         name: "bigBullet",
         title: "Big Bullet",
-        flavourText: "",
-        description: "Don't ask me how it fits, it just does.",
+        flavourText: "Don't ask me how it fits, it just does.",
+        description: "",
         baseDamage: 14,
         cost: 2,
         tags: ["pool0", "rarity2", "basic"],

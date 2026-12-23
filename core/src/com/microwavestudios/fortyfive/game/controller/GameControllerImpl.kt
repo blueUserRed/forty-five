@@ -152,8 +152,6 @@ class GameControllerImpl(
 
         profile = FortyFive.profileManager.currentProfile!!
 
-        FortyFive.soundPlayer.changeTheme(Themes.BATTLE)
-
         encounter = encounterContext.encounter
         encounter.encounterModifier.forEach {
             addEncounterModifier(it)
@@ -161,6 +159,12 @@ class GameControllerImpl(
         profile.talismans.forEach {
             addTalisman(it)
         }
+
+        val theme = _encounterBehaviours
+            .mapNotNull { it.second.overrideTheme() }
+            .firstOrNull()
+            ?: Themes.BATTLE_QUICK_DRAW
+        FortyFive.soundPlayer.changeTheme(theme)
 
         bindGameEventListeners()
 
@@ -486,8 +490,6 @@ class GameControllerImpl(
             ?: encounterContext.forceCards
             ?: (if (profile.isRunActive) profile.currentRunDeck!! else profile.currentCollectionDeck).cards
 
-        val stack = mutableListOf<Card>()
-
         cardPrototypes = ConfigFileManager.loadCards { card ->
             createdCards.add(card)
             encounterBehaviours.forEach { it.initBullet(card, controller) }
@@ -495,14 +497,12 @@ class GameControllerImpl(
             card.setGame(controller)
         }
 
-        cards.forEach { cardType ->
-            stack.add(createCardFromType(cardType))
-        }
+        val deck = cards.mapTo(mutableListOf()) { createCardFromType(it) }
+        if (encounter.shuffleCards) deck.shuffle()
+        _encounterBehaviours.forEach { it.second.modifyDeck(deck, controller) }
+        cardStack.set(deck)
 
-        if (encounter.shuffleCards) stack.shuffle()
-        cardStack.set(stack)
-
-        FortyFive.logger.debug(logTag, "card stack: $stack")
+        FortyFive.logger.debug(logTag, "card deck: $deck")
 
         val onj = ConfigFileManager.getConfigFile("cards")
         defaultBullet = CardType.fromOnj(onj.get<OnjObject>("defaultBullet"))

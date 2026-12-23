@@ -82,6 +82,11 @@ class RenderPipeline(private var screen: RenderableScreen) : ResourceBorrower {
         shaderPostProcessingStep(parryShader.getOrError())
     }
 
+    init {
+//        val testShader = FortyFive.resourceManager.forceGet<BetterShader>(this, lifetime, "drunk_shader")
+//        additionalPostProcessingSteps.add(shaderPostProcessingStep(testShader))
+    }
+
     private fun shaderPostProcessingStep(shader: BetterShader): (source: FrameBuffer) -> Unit = { source ->
         val viewport = screen.viewport
         batch.shader = shader.shader

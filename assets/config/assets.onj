@@ -370,6 +370,10 @@ textures: [
         file: "blobs/icons/encounter_modifier/money_for_nothing.png"
     },
     {
+        name: "encounter_modifier_drunk_icon",
+        file: "blobs/icons/encounter_modifier/drunk.png"
+    },
+    {
         name: "player_bar",
         file: "blobs/encounter_screen/player_bar.png"
     },
@@ -1388,6 +1392,12 @@ shaders: [
         }
     },
     {
+        name: "drunk_shader",
+        file: "shaders/drunk.glsl",
+        constantArgs: {
+        }
+    },
+    {
         name: "slider_shader",
         file: "shaders/slider.glsl",
         constantArgs: {
@@ -1668,16 +1678,28 @@ soundFiles: [
         file: "blobs/music/map_theme/harmonica.wav"
     },
     {
-        name: "encounter_theme_main",
-        file: "blobs/music/encounter_theme/main.wav"
+        name: "quick_draw_theme_main",
+        file: "blobs/music/encounter_theme/quick_draw/main.wav"
     },
     {
-        name: "encounter_theme_low_hp",
-        file: "blobs/music/encounter_theme/low_hp.wav"
+        name: "quick_draw_theme_low_hp",
+        file: "blobs/music/encounter_theme/quick_draw/low_hp.wav"
     },
     {
-        name: "encounter_theme_pause",
-        file: "blobs/music/encounter_theme/pause.wav"
+        name: "quick_draw_theme_pause",
+        file: "blobs/music/encounter_theme/quick_draw/pause.wav"
+    },
+    {
+        name: "saloon_fight_theme_main",
+        file: "blobs/music/encounter_theme/saloon_fight/main.wav"
+    },
+    {
+        name: "saloon_fight_theme_low_hp",
+        file: "blobs/music/encounter_theme/saloon_fight/low_hp.wav"
+    },
+    {
+        name: "saloon_fight_theme_pause",
+        file: "blobs/music/encounter_theme/saloon_fight/pause.wav"
     },
     {
         name: "microwave_theme", // Now part of the official .forty-five soundtrack

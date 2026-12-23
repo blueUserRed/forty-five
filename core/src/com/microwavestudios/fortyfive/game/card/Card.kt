@@ -191,9 +191,8 @@ class Card(
     val inGame: Boolean
         get() = game != null
 
-    private val _effects: MutableList<Effect> = effects.toMutableList()
     val effects: List<Effect>
-        get() = _effects
+        field: MutableList<Effect> = effects.toMutableList()
 
     var isRotten: Boolean = false
         private set
@@ -414,13 +413,21 @@ class Card(
         }
     }
 
+    fun clearEffects() {
+        effects.clear()
+    }
+
+    fun addEffects(toAdd: List<Effect>) {
+        effects.addAll(toAdd)
+    }
+
     fun addBehaviour(behaviour: BulletBehaviour) {
         if (behaviour in behaviours) return
         require(behaviour.supportsBeingAddedLater || !inGame) {
             "can't add behaviour $behaviour after initialization of card"
         }
         behaviours[behaviour] = true to mutableListOf()
-        behaviour.additionalEffects()?.let { _effects.addAll(it) }
+        behaviour.additionalEffects()?.let { effects.addAll(it) }
         behaviour.init(this)
     }
 
@@ -435,7 +442,7 @@ class Card(
             return
         }
         behaviours[behaviour] = false to mutableListOf(condition)
-        behaviour.additionalEffects()?.let { _effects.addAll(it) }
+        behaviour.additionalEffects()?.let { effects.addAll(it) }
         behaviour.init(this)
     }
 

@@ -12,7 +12,8 @@ object Themes {
 
     val TITLE: () -> Theme = { SimpleTheme("Title", "main_theme") }
     val MAP: () -> Theme = { MapTheme() }
-    val BATTLE: () -> Theme = { BattleTheme() }
+    val BATTLE_QUICK_DRAW: () -> Theme = { BattleTheme(false) }
+    val BATTLE_SALOON_FIGHT: () -> Theme = { BattleTheme(true) }
 
 }
 
@@ -137,16 +138,20 @@ class MapTheme : BaseTheme(), ResourceBorrower {
 
 }
 
-class BattleTheme : BaseTheme(), ResourceBorrower {
+class BattleTheme(saloonFight: Boolean) : BaseTheme(), ResourceBorrower {
 
     override val name: String = "Battle"
 
+    private val mainHandle = if (saloonFight) "saloon_fight_theme_main" else "quick_draw_theme_main"
+    private val lowHpHandle = if (saloonFight) "saloon_fight_theme_low_hp" else "quick_draw_theme_low_hp"
+    private val pauseHandle = if (saloonFight) "saloon_fight_theme_pause" else "quick_draw_theme_pause"
+
     private val mainFile =
-        FortyFive.resourceManager.forceGet<File>(this, FortyFive.gameLifetime, "encounter_theme_main")
+        FortyFive.resourceManager.forceGet<File>(this, FortyFive.gameLifetime, mainHandle)
     private val pauseFile =
-        FortyFive.resourceManager.forceGet<File>(this, FortyFive.gameLifetime, "encounter_theme_pause")
+        FortyFive.resourceManager.forceGet<File>(this, FortyFive.gameLifetime, pauseHandle)
     private val lowHpFile =
-        FortyFive.resourceManager.forceGet<File>(this, FortyFive.gameLifetime, "encounter_theme_low_hp")
+        FortyFive.resourceManager.forceGet<File>(this, FortyFive.gameLifetime, lowHpHandle)
 
     private lateinit var streamable: SynchronizedStreamableAudio
 
@@ -191,7 +196,7 @@ class BattleTheme : BaseTheme(), ResourceBorrower {
             var volume = adjRatio / (lowHealthFadeBegin - lowHealthFadeStop)
             volume = 1f - volume
             volume = volume.between(0f, 1f)
-            streamable.setVolumeFor(lowHpIndex, volume)
+            streamable.setVolumeFor(lowHpIndex, volume * 1.3f)
         }
     }
 

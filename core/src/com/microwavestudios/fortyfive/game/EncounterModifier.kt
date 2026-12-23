@@ -1,5 +1,6 @@
 package com.microwavestudios.fortyfive.game
 
+import com.microwavestudios.fortyfive.audio.Themes
 import com.microwavestudios.fortyfive.config.ConfigFileManager
 import com.microwavestudios.fortyfive.game.card.Card
 import com.microwavestudios.fortyfive.game.card.CardCostModifier
@@ -123,6 +124,18 @@ sealed class EncounterModifier {
         )
     }
 
+    data object Drunk : EncounterModifier() {
+        override val displayName: String = "Drunk"
+        override val iconHandle: ResourceHandle = "encounter_modifier_drunk_icon"
+        override val description: String = "Cheers!!"
+        override val difficultyChange: Float = 0.25f
+
+        override fun behaviours(): List<EncounterBehaviour> = listOf(
+            EncounterBehaviour.PostProcessing("drunk_shader"),
+            EncounterBehaviour.OverrideTheme(Themes.BATTLE_SALOON_FIGHT),
+        )
+    }
+
     abstract val displayName: String
     abstract val iconHandle: ResourceHandle
     abstract val description: String
@@ -145,6 +158,7 @@ sealed class EncounterModifier {
             "confused" -> Confused
             "fog" -> Fog
             "moneyfornothing" -> MoneyForNothing
+            "drunk" -> Drunk
             else -> throw RuntimeException("Unknown Encounter Modifier: $name")
         }
 

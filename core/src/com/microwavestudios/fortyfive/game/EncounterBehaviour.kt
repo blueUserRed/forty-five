@@ -2,6 +2,7 @@ package com.microwavestudios.fortyfive.game
 
 import com.badlogic.gdx.utils.TimeUtils
 import com.microwavestudios.fortyfive.FortyFive
+import com.microwavestudios.fortyfive.audio.Theme
 import com.microwavestudios.fortyfive.game.card.Card
 import com.microwavestudios.fortyfive.game.card.CardCostModifier
 import com.microwavestudios.fortyfive.game.card.CardDamageModifier
@@ -335,7 +336,11 @@ abstract class EncounterBehaviour {
                 FortyFive.currentRenderPipeline!!.addShaderPostProcessingStep(shader)
             }
         }
+    }
 
+    class OverrideTheme(private val theme: () -> Theme) : EncounterBehaviour() {
+
+        override fun overrideTheme(): () -> Theme = theme
     }
 
     object Fog : EncounterBehaviour() {
@@ -362,6 +367,27 @@ abstract class EncounterBehaviour {
             lastRotationCounter = rotationCounter
         }
     }
+
+    object Drunk : EncounterBehaviour() {
+
+        override fun modifyDeck(deck: MutableList<Card>, controller: GameController) {
+            val numSwaps = deck.size / 5
+            val toSwap = deck.shuffled(controller.random).take(numSwaps * 2)
+            repeat(numSwaps) { i ->
+                // TODO: Descriptions broken, what about rotation direction / trait effects?
+                val index = i * 2
+                val first = toSwap[index]
+                val second = toSwap[index + 1]
+                val firstEffects = first.effects.toMutableList()
+                val secondEffects = second.effects.toMutableList()
+                first.clearEffects()
+                second.clearEffects()
+                first.addEffects(secondEffects)
+                second.addEffects(firstEffects)
+            }
+        }
+    }
+
 
     open fun update(controller: GameController) {}
 
@@ -401,4 +427,7 @@ abstract class EncounterBehaviour {
 
     open fun modifyChosenEnemyAction(enemyAction: NextEnemyAction): NextEnemyAction = enemyAction
 
+    open fun overrideTheme(): (() -> Theme)? = null
+
+    open fun modifyDeck(deck: MutableList<Card>, controller: GameController) {}
 }
