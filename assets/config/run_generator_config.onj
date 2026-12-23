@@ -102,7 +102,7 @@ encounterModifierPools: [
         majorDifficulty: 1,
         modifierProbability: 1.0,
         maxModifiers: 1,
-        modifiers: [ "Fog" ]
+        modifiers: [ "MoneyForNothing" ]
     },
 //    {
 //        majorDifficulty: 2,
@@ -110,7 +110,7 @@ encounterModifierPools: [
 //        maxModifiers: 2,
 //        modifiers: [
 //            "rain", "moist", "BewitchedMist", "frost", "AnOfferYouCantRefuse",
-//            "BulletSkipping", "Sacrifice", "Confused", "Fog",
+//            "BulletSkipping", "Sacrifice", "Confused", "Fog", "MoneyForNothing"
 //        ]
 //    },
 ],

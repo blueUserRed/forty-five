@@ -16,6 +16,7 @@ import com.microwavestudios.fortyfive.game.controller.RevolverRotation
 import com.microwavestudios.fortyfive.game.enemy.NextEnemyAction
 import com.microwavestudios.fortyfive.rendering.BetterShader
 import com.microwavestudios.fortyfive.resources.ResourceBorrower
+import com.microwavestudios.fortyfive.resources.ResourceHandle
 import com.microwavestudios.fortyfive.screen.RenderableScreen
 import com.microwavestudios.fortyfive.utils.Timeline
 import kotlin.math.max
@@ -319,7 +320,7 @@ abstract class EncounterBehaviour {
         }
     }
 
-    object Fog : EncounterBehaviour(), ResourceBorrower {
+    class PostProcessing(private val shaderHandle: ResourceHandle) : EncounterBehaviour(), ResourceBorrower {
 
         override fun onStart(controller: GameController) {
             controller.screen.afterMs(0) { doShader(controller) }
@@ -327,7 +328,7 @@ abstract class EncounterBehaviour {
 
         private fun doShader(controller: GameController) {
             val shader = FortyFive.resourceManager.request<BetterShader>(
-                this, controller.screen.lifetime, "fog_shader"
+                this, controller.screen.lifetime, shaderHandle
             )
             shader.then { shader ->
                 if (FortyFive.currentScreen !== controller.screen) return@then
@@ -335,11 +336,30 @@ abstract class EncounterBehaviour {
             }
         }
 
+    }
+
+    object Fog : EncounterBehaviour() {
+
         override fun modifyChosenEnemyAction(enemyAction: NextEnemyAction): NextEnemyAction = when (enemyAction) {
             is NextEnemyAction.ShownEnemyAction if (enemyAction.action.isSpecial) -> {
                 NextEnemyAction.HiddenEnemyAction(enemyAction.action)
             }
             else -> enemyAction
+        }
+    }
+
+    class MoneyForNothing : EncounterBehaviour() {
+
+        private var lastRotationCounter: Int = 0
+
+        override fun executeOnPlayerTurnStart(controller: GameController): Timeline = Timeline.later {
+            if (controller.turnCounter == 0) return@later
+            val rotationCounter = controller.revolverRotationCounter
+            val icon = (controller.screen as? RenderableScreen)
+                ?.namedActorOrNull("encounter_modifier_display_MoneyForNothing")
+                ?.let { { it } }
+            if (lastRotationCounter == rotationCounter) controller.gainReserves(2, icon)
+            lastRotationCounter = rotationCounter
         }
     }
 

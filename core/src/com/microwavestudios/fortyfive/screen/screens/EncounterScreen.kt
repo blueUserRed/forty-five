@@ -294,7 +294,7 @@ class EncounterScreen : ScreenCreator(), EncounterScreenOffsetProvider {
 
         val xAnim = propertyAnimation(
             xPositionAbstractProperty(),
-            AnimState("open", worldWidth - width + 50f),
+            AnimState("open", worldWidth - width + 10f),
             AnimState("closed", worldWidth - 90f),
             defaultTime = 100,
             defaultInterpolation = Interpolation.pow2,
@@ -314,6 +314,7 @@ class EncounterScreen : ScreenCreator(), EncounterScreenOffsetProvider {
             flexDirection = FlexDirection.ROW
             horizontalSpacer(35f)
             image {
+                name("encounter_modifier_display_${encounterModifier::class.simpleName}")
                 width = 45f
                 height = 45f
                 backgroundHandle = encounterModifier.iconHandle

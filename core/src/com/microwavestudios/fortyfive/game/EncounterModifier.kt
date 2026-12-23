@@ -106,7 +106,21 @@ sealed class EncounterModifier {
         override val description: String = "All special enemy actions are hidden."
         override val difficultyChange: Float = 1f
 
-        override fun behaviours(): List<EncounterBehaviour> = listOf(EncounterBehaviour.Fog)
+        override fun behaviours(): List<EncounterBehaviour> = listOf(
+            EncounterBehaviour.Fog,
+            EncounterBehaviour.PostProcessing("fog_shader"),
+        )
+    }
+
+    data object MoneyForNothing : EncounterModifier() {
+        override val displayName: String = "Money for Nothing"
+        override val iconHandle: ResourceHandle = "encounter_modifier_money_for_nothing_icon"
+        override val description: String = "If the Revolver didn't rotate last enemy and player turn: gain 2 reserve On-Turn-Begin"
+        override val difficultyChange: Float = 0f
+
+        override fun behaviours(): List<EncounterBehaviour> = listOf(
+            EncounterBehaviour.MoneyForNothing(),
+        )
     }
 
     abstract val displayName: String
@@ -130,6 +144,7 @@ sealed class EncounterModifier {
             "sacrifice" -> Sacrifice
             "confused" -> Confused
             "fog" -> Fog
+            "moneyfornothing" -> MoneyForNothing
             else -> throw RuntimeException("Unknown Encounter Modifier: $name")
         }
 

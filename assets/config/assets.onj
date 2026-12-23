@@ -366,6 +366,10 @@ textures: [
         file: "blobs/icons/encounter_modifier/fog.png"
     },
     {
+        name: "encounter_modifier_money_for_nothing_icon",
+        file: "blobs/icons/encounter_modifier/money_for_nothing.png"
+    },
+    {
         name: "player_bar",
         file: "blobs/encounter_screen/player_bar.png"
     },
