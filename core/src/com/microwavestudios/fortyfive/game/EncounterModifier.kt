@@ -147,6 +147,16 @@ sealed class EncounterModifier {
         )
     }
 
+    data object Unique : EncounterModifier() {
+        override val displayName: String = "Unique"
+        override val iconHandle: ResourceHandle = "encounter_modifier_unique_icon"
+        override val description: String =
+            "For every type of bullet where more than 1 is present in your deck, replace all but 1 with a normal Bullet"
+        override val difficultyChange: Float = 0.35f
+
+        override fun behaviours(): List<EncounterBehaviour> = listOf(EncounterBehaviour.Unique)
+    }
+
     abstract val displayName: String
     abstract val iconHandle: ResourceHandle
     abstract val description: String
@@ -171,6 +181,7 @@ sealed class EncounterModifier {
             "moneyfornothing" -> MoneyForNothing
             "drunk" -> Drunk
             "sneakattack" -> SneakAttack
+            "unique" -> Unique
             else -> throw RuntimeException("Unknown Encounter Modifier: $name")
         }
 

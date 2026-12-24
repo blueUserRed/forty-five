@@ -7,6 +7,7 @@ import com.microwavestudios.fortyfive.game.card.Card
 import com.microwavestudios.fortyfive.game.card.CardCostModifier
 import com.microwavestudios.fortyfive.game.card.CardDamageModifier
 import com.microwavestudios.fortyfive.game.card.CardModifierData
+import com.microwavestudios.fortyfive.game.card.CardType
 import com.microwavestudios.fortyfive.game.card.GameSituation
 import com.microwavestudios.fortyfive.game.card.Trigger
 import com.microwavestudios.fortyfive.game.card.TriggerInformation
@@ -402,6 +403,23 @@ abstract class EncounterBehaviour {
         override fun modifyChosenEnemyAction(enemyAction: NextEnemyAction): NextEnemyAction {
             if (isSneaky) return NextEnemyAction.None
             return enemyAction
+        }
+    }
+
+    object Unique : EncounterBehaviour() {
+
+        override fun modifyDeck(deck: MutableList<Card>, controller: GameController) {
+            val bulletType = CardType.fromString("bullet")
+            val hadBullets = mutableSetOf<String>()
+            deck.replaceAll { card ->
+                val name = card.name
+                if (name !in hadBullets) {
+                    hadBullets.add(name)
+                    return@replaceAll card
+                }
+                val bullet = controller.createCardFromType(bulletType)
+                bullet
+            }
         }
     }
 

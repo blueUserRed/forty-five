@@ -378,6 +378,10 @@ textures: [
         file: "blobs/icons/encounter_modifier/sneak_attack.png"
     },
     {
+        name: "encounter_modifier_unique_icon",
+        file: "blobs/icons/encounter_modifier/unique.png"
+    },
+    {
         name: "player_bar",
         file: "blobs/encounter_screen/player_bar.png"
     },

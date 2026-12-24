@@ -102,7 +102,7 @@ encounterModifierPools: [
         majorDifficulty: 1,
         modifierProbability: 1.0,
         maxModifiers: 1,
-        modifiers: [ "SneakAttack" ]
+        modifiers: [ "Unique" ]
     },
 //    {
 //        majorDifficulty: 2,
@@ -111,7 +111,7 @@ encounterModifierPools: [
 //        modifiers: [
 //            "Rain", "Moist", "BewitchedMist", "Frost", "AnOfferYouCantRefuse",
 //            "BulletSkipping", "Sacrifice", "Confused", "Fog", "MoneyForNothing",
-//            "Drunk", "SneakAttack"
+//            "Drunk", "SneakAttack", "Unique"
 //        ]
 //    },
 ],
