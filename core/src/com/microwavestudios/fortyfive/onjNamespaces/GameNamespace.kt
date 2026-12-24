@@ -958,15 +958,9 @@ object GameNamespace {
         )
     }
 
-    @RegisterOnjFunction(schema = "use Game; params: [EffectValue, boolean]")
-    fun poisonImmunity(
-        turns: OnjEffectValue,
-        continueForever: OnjBoolean
-    ): OnjStatusEffect = OnjStatusEffect { controller, card, _ ->
-        PoisonImmunity(
-            getStatusEffectValue(turns, controller, card, 1),
-            continueForever.value
-        )
+    @RegisterOnjFunction(schema = "params: []")
+    fun poisonImmunity(): OnjStatusEffect = OnjStatusEffect { controller, card, _ ->
+        PoisonImmunity()
     }
 
     @RegisterOnjFunction(schema = "use Game; params: [EffectValue]")

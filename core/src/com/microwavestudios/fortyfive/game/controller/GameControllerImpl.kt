@@ -973,9 +973,10 @@ class GameControllerImpl(
         }
         val dontApplyEffectPromise = Promise<Unit>()
         val timelines = mutableListOf<Timeline>()
+        val target = StatusEffectTarget.EnemyTarget(enemy)
         for (effect in enemy.statusEffects) {
             effect
-                .executeBeforeStatusEffectApplied(statusEffect, dontApplyEffectPromise)
+                .executeBeforeStatusEffectApplied(target, statusEffect, dontApplyEffectPromise)
                 ?.let { timelines.add(it) }
             if (dontApplyEffectPromise.isResolved) break
         }
@@ -1069,7 +1070,7 @@ class GameControllerImpl(
         val timelines = mutableListOf<Timeline>()
         for (toCheck in playerStatusEffects) {
             toCheck
-                .executeBeforeStatusEffectApplied(effect, dontApplyEffectPromise)
+                .executeBeforeStatusEffectApplied(StatusEffectTarget.PlayerTarget, effect, dontApplyEffectPromise)
                 ?.let { timelines.add(it) }
             if (dontApplyEffectPromise.isResolved) break
         }
@@ -1383,16 +1384,18 @@ class GameControllerImpl(
             FortyFive.currentRenderPipeline?.let { dispatchAnimTimeline(it.getOnShotPostProcessingTimeline()) }
         }
         cardToShoot?.let { card ->
-            targetedEnemies
-                .map { enemy ->
-                    val cardDamage = cardToShoot.curOnShotDamage(controller)
-                    val modifiedDamage = enemy
-                        .statusEffects
-                        .fold(cardDamage) { acc, cur -> cur.modifyDamageOfBulletShotAtEnemy(card, acc) }
-                    enemy.damage(modifiedDamage, isPiercing = cardToShoot.isPiercing)
+            val cardDamage = cardToShoot.curOnShotDamage(controller)
+            targetedEnemies.forEach { enemy -> later {
+                val damagePromise = Promise<Int>()
+                val timelines = enemy.statusEffects.mapNotNull {
+                    it.executeBeforeShot(StatusEffectTarget.EnemyTarget(enemy), card, cardDamage, damagePromise)
                 }
-                .collectTimeline()
-                .let { include(it) }
+                include(timelines.collectTimeline())
+                later {
+                    val newDamage = damagePromise.getOrNull() ?: cardDamage
+                    include(enemy.damage(newDamage, isPiercing = cardToShoot.isPiercing))
+                }
+            } }
             // Not handled via event because things like encounter modifiers or
             // status effects shouldn't hook into here
             include(checkTrigger(GameSituation.OnShot(card), triggerInfo))

@@ -15,16 +15,52 @@ import com.microwavestudios.fortyfive.utils.times
 import kotlin.reflect.KClass
 import kotlin.reflect.KMutableProperty
 
+
+class DrawOffsetToAction(
+    val target: OffSettable,
+    interpolation: Interpolation = Interpolation.linear,
+    val toX: Float = 0f,
+    val toY: Float = 0f,
+    duration: Int = 1000
+) : RelativeTemporalAction() {
+
+    private var initialX = 0f
+    private var initialY = 0f
+
+    init {
+        super.setInterpolation(interpolation)
+        super.setDuration(duration.toFloat() / 1000)
+    }
+
+    override fun updateRelative(percentDelta: Float) {
+    }
+
+    override fun begin() {
+        super.begin()
+        initialX = target.drawOffsetX
+        initialY = target.drawOffsetY
+    }
+
+    override fun update(interpol: Float) {
+        super.update(interpol)
+        val target = this.target
+
+        target.drawOffsetX = (toX - initialX) * interpol + initialX
+        target.drawOffsetY = (toY - initialY) * interpol + initialY
+    }
+}
+
 class CustomMoveByAction(
     var target: OffSettable? = null,
     interpolation: Interpolation = Interpolation.linear,
     var relX: Float = 0F,
     var relY: Float = 0F,
-    duration: Float = 1000F,
+    duration: Int = 1000,
 ) : RelativeTemporalAction() {
+
     init {
         super.setInterpolation(interpolation)
-        super.setDuration(duration / 1000)
+        super.setDuration(duration.toFloat() / 1000)
     }
 
     private var lastDist = 0F

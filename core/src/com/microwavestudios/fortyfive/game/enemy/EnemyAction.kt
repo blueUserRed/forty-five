@@ -751,7 +751,7 @@ abstract class EnemyAction(protected val data: EnemyActionData?) {
 
         override val defaultTitle: String = "Poison Fangs"
         override val defaultDescription: String =
-            $$"You get $status$POISON$status$ (2) for every bullet in the revolver"
+            $$"You get $status$POISON$status$ ($$factor) for every bullet in the revolver"
 
         override val defaultIcon: ResourceHandle = "poison_fangs_icon"
 

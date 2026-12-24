@@ -352,7 +352,7 @@ var fangs = [
         inherentScale: 0.8,
         shadowScale: 1.3,
         baseHealth: 45,
-        passives: [ poisonImmunity(1#val, true) ],
+        passives: [ poisonImmunity() ],
         actions: [
             {
                 weight: 5#actionVal,
@@ -379,7 +379,7 @@ var fangs = [
         inherentScale: 0.8,
         shadowScale: 1.3,
         baseHealth: 80,
-        passives: [ poisonImmunity(1#val, true) ],
+        passives: [ poisonImmunity() ],
         actions: [
             {
                 weight: 8#actionVal,
