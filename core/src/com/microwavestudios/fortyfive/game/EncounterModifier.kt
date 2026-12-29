@@ -2,13 +2,10 @@ package com.microwavestudios.fortyfive.game
 
 import com.microwavestudios.fortyfive.audio.Themes
 import com.microwavestudios.fortyfive.config.ConfigFileManager
-import com.microwavestudios.fortyfive.game.card.Card
-import com.microwavestudios.fortyfive.game.card.CardCostModifier
-import com.microwavestudios.fortyfive.game.card.CardModifierData
-import com.microwavestudios.fortyfive.game.controller.GameController
-import com.microwavestudios.fortyfive.game.controller.RevolverRotation
 import com.microwavestudios.fortyfive.resources.ResourceHandle
-import com.microwavestudios.fortyfive.utils.Timeline
+import com.microwavestudios.fortyfive.screen.screenBuilder.ScreenBuilder
+import com.microwavestudios.fortyfive.screen.screens.DraftScreen
+import com.microwavestudios.fortyfive.screen.toBuilder
 import onj.value.OnjArray
 import kotlin.collections.forEach
 import kotlin.collections.map
@@ -157,13 +154,23 @@ sealed class EncounterModifier {
         override fun behaviours(): List<EncounterBehaviour> = listOf(EncounterBehaviour.Unique)
     }
 
+    data object Draft : EncounterModifier() {
+        override val displayName: String = "Draft"
+        override val iconHandle: ResourceHandle = "encounter_modifier_draft_icon"
+        override val description: String =
+            "At the start of the Encounter draft your deck out of 14 choices of 3 cards"
+        override val difficultyChange: Float = 1f
+
+        override fun replaceScreen(): ScreenBuilder = DraftScreen.toBuilder()
+    }
+
     abstract val displayName: String
     abstract val iconHandle: ResourceHandle
     abstract val description: String
 
     open fun behaviours(): List<EncounterBehaviour> = listOf()
 
-    open fun intermediateScreen(): String? = null
+    open fun replaceScreen(): ScreenBuilder? = null
 
     companion object {
 
@@ -182,6 +189,7 @@ sealed class EncounterModifier {
             "drunk" -> Drunk
             "sneakattack" -> SneakAttack
             "unique" -> Unique
+            "draft" -> Draft
             else -> throw RuntimeException("Unknown Encounter Modifier: $name")
         }
 

@@ -41,6 +41,7 @@ import com.microwavestudios.fortyfive.screen.actors.AnimatedActor
 import com.microwavestudios.fortyfive.screen.actors.CustomGroup
 import com.microwavestudios.fortyfive.screen.actors.KotlinStyledActor
 import com.microwavestudios.fortyfive.screen.actors.OffSettable
+import com.microwavestudios.fortyfive.screen.actors.OnLayoutActor
 import com.microwavestudios.fortyfive.screen.commonComponents.DetailWidget
 import com.microwavestudios.fortyfive.screen.actors.PositionType
 import com.microwavestudios.fortyfive.screen.actors.PropertyAction
@@ -1124,7 +1125,7 @@ class CardActor(
     override val screen: RenderableScreen,
     val enableHoverDetails: Boolean // TODO: fix
 ) : Widget(), ZIndexActor, InputActor by InputActorImpl(), Selectable<CardActor>, ActorWithDragFeatures,
-    OffSettable, Disposable, ResourceBorrower, KotlinStyledActor, DropShadowActor, AnimatedActor {
+    OffSettable, Disposable, ResourceBorrower, KotlinStyledActor, DropShadowActor, AnimatedActor, OnLayoutActor {
 
     override var detailWidget: DetailWidget? = DetailWidget.ComplexBigDetailActor(
         screen,
@@ -1167,6 +1168,8 @@ class CardActor(
     private var spawnAnimPercent: Float = -1f
 
     override var dropShadow: DropShadow? = null
+
+    private val onLayout: MutableList<() -> Unit> = mutableListOf()
 
     private val _lifetime: EndableLifetime = EndableLifetime()
     val lifetime: Lifetime
@@ -1560,6 +1563,15 @@ class CardActor(
         texts.addAll(DetailDescriptionHandler.extractAllExtraDescriptions(allHoverTexts))
         texts.addAll(card.getAdditionalHoverDescriptions().filter { it.isNotBlank() })
         texts
+    }
+
+    override fun onLayout(callback: () -> Unit) {
+        onLayout.add(callback)
+    }
+
+    override fun layout() {
+        onLayout.forEach { it() }
+        super.layout()
     }
 
     companion object {

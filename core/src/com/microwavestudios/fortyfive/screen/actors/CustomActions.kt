@@ -99,6 +99,8 @@ class BounceOutAction(
     var isComplete: Boolean = false
         private set
 
+    private lateinit var offsetActor: OffSettable
+
     override fun act(delta: Float): Boolean {
         if (isComplete) return true
         if (startTime == null) {
@@ -116,22 +118,27 @@ class BounceOutAction(
 
     private fun update() {
         val delta = Gdx.graphics.deltaTime
-        actor.x += velocity.x * delta
-        actor.y += velocity.y * delta
+        offsetActor.drawOffsetX += velocity.x * delta
+        offsetActor.drawOffsetY += velocity.y * delta
         velocity += force * delta
         actor.rotation += angularVelocity * delta
         angularVelocity += angularForce * delta
     }
 
     private fun start() {
-        initialX = actor.x
-        initialY = actor.y
+        val actor = actor
+        require(actor is OffSettable) {
+            "BounceOutAction can only be used on actors that implement OffSettable"
+        }
+        offsetActor = actor
+        initialX = actor.drawOffsetX
+        initialY = actor.drawOffsetY
         initialRotation = actor.rotation
     }
 
     private fun end() {
-        actor.x = initialX
-        actor.y = initialY
+        offsetActor.drawOffsetX = initialX
+        offsetActor.drawOffsetY = initialY
         actor.rotation = initialRotation
     }
 

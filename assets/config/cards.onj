@@ -1861,7 +1861,7 @@ cards: [
             }
         ],
         cost: 2,
-        tags: ["pool2", "rarity2", "rotate"],
+        tags: ["pool2", "rarity2", "rotate", "not used"],
         price: 50,
     },
     {

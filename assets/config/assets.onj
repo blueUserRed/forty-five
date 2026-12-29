@@ -382,6 +382,10 @@ textures: [
         file: "blobs/icons/encounter_modifier/unique.png"
     },
     {
+        name: "encounter_modifier_draft_icon",
+        file: "blobs/icons/encounter_modifier/draft.png"
+    },
+    {
         name: "player_bar",
         file: "blobs/encounter_screen/player_bar.png"
     },

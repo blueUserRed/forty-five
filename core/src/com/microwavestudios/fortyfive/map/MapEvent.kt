@@ -19,6 +19,7 @@ import com.microwavestudios.fortyfive.run.RunModifier
 import com.microwavestudios.fortyfive.screen.ScreenManager
 import com.microwavestudios.fortyfive.screen.screenController.DialogScreenContext
 import com.microwavestudios.fortyfive.screen.screens.*
+import com.microwavestudios.fortyfive.screen.toBuilder
 import com.microwavestudios.fortyfive.utils.toIntRange
 import onj.builder.OnjObjectBuilderDSL
 import onj.builder.buildOnjObject
@@ -275,7 +276,9 @@ class EncounterMapEvent(
 
     override fun start() {
         FortyFive.profileManager.currentProfile?.encounterStarted()
-        FortyFive.screenManager.appendScreen(EncounterScreen, this)
+        val replaceScreen = encounter.encounterModifier.mapNotNull { it.replaceScreen() }.firstOrNull()
+        val screen = replaceScreen ?: EncounterScreen.toBuilder()
+        FortyFive.screenManager.appendScreen(screen, this)
         FortyFive.screenManager.screenFinished()
     }
 

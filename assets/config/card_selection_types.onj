@@ -28,6 +28,10 @@ types: [
             }
         ]
     },
+    {
+        name: "draft",
+        cardChanges: []
+    },
 ],
 
 biomes: [
