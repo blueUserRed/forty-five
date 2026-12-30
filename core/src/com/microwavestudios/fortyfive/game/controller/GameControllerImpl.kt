@@ -108,6 +108,8 @@ class GameControllerImpl(
 
     override val cardStack: CardStack = CardStack(mutableListOf())
 
+    override val discardPile: CardStack = CardStack(mutableListOf())
+
     private val createdCards: MutableList<Card> = mutableListOf()
 
     override val allCards: List<Card>
@@ -794,7 +796,10 @@ class GameControllerImpl(
         fromBottom: Boolean,
         sourceCard: Card?,
         cardAcc: MutableList<Card>? = null
-    ): Timeline = Timeline.timeline {
+    ): Timeline = Timeline.later {
+        if (Config.enableExperimentalHand && cardStack.isEmpty() && discardPile.isNotEmpty()) {
+            include(clearDiscardPileTimeline(sourceCard))
+        }
         var card: Card? = null
         action {
             card = cardStack.drawCard(fromBottom)
@@ -818,6 +823,49 @@ class GameControllerImpl(
                 })
             }
             include(putCardFromStackInHandTimeline(card, sourceCard))
+        }
+    }
+
+    private fun clearDiscardPileTimeline(sourceCard: Card?): Timeline = Timeline.timeline {
+        includeWhile(
+            { discardPile.isNotEmpty() },
+            {
+                val card = discardPile.drawCardFromBottom()!!
+                val triggerInfo = createTriggerInfo(card, sourceCard = sourceCard)
+                val beforeEvent = Events.CardChangeZoneEvent(
+                    card, Zone.DISCARD, Zone.STACK, true, triggerInfo
+                )
+                val afterEvent = beforeEvent.copy(before = false)
+                later {
+                    gameEvents.fire(beforeEvent)
+                    include(beforeEvent.createTimeline())
+                }
+                later {
+                    discardPile.remove(card)
+                    cardStack.shuffleCardIntoStack(card, random)
+                    gameEvents.fire(afterEvent)
+                    include(afterEvent.createTimeline())
+                }
+            }
+        )
+    }
+
+    override fun putCardFromDiscardPileUnderStackTimeline(card: Card): Timeline = Timeline.later {
+        val triggerInfo = createTriggerInfo(card)
+        val beforeEvent = Events.CardChangeZoneEvent(
+            card, Zone.DISCARD, Zone.STACK, true, triggerInfo
+        )
+        val afterEvent = beforeEvent.copy(before = false)
+        later {
+            gameEvents.fire(beforeEvent)
+            include(beforeEvent.createTimeline())
+        }
+        later {
+            if (card !in discardPile) return@later
+            discardPile.remove(card)
+            cardStack.addCardAtBottom(card)
+            gameEvents.fire(afterEvent)
+            include(afterEvent.createTimeline())
         }
     }
 
@@ -1106,7 +1154,7 @@ class GameControllerImpl(
         }
     }
 
-    override fun destroyCardInHandTimeline(card: Card, sourceCard: Card?): Timeline = Timeline.timeline { later {
+    override fun destroyCardInHandTimeline(card: Card, sourceCard: Card?): Timeline = Timeline.later {
         if (card !in cardHand.allCards()) {
             FortyFive.logger.warn(logTag, "cant destroy $card because it isn't in the hand")
             return@later
@@ -1127,7 +1175,7 @@ class GameControllerImpl(
             gameEvents.fire(afterEvent)
             include(afterEvent.createTimeline())
         }
-    } }
+    }
 
     override fun healEnemy(enemy: Enemy, amount: Int): Timeline = enemy.heal(amount)
 
@@ -1756,6 +1804,10 @@ class GameControllerImpl(
             updateReserves(currentTurnStartReserves(), { revolver.forceGetActor() })
         }
 
+        if (Config.enableExperimentalHand) {
+            cardHand.allCards().forEach { include(discardCardTimeline(it)) }
+        }
+
         includeLater({ drawCardsTimeline(Config.cardsToDraw, isSpecial = false) })
 
         later {
@@ -1765,6 +1817,25 @@ class GameControllerImpl(
             include(event.createTimeline())
         }
     } }
+
+    private fun discardCardTimeline(card: Card): Timeline = Timeline.later {
+        if (card !in cardHand.allCards()) {
+            FortyFive.logger.warn(logTag, "cant discard $card because it isn't in the hand")
+            return@later
+        }
+        val info = createTriggerInfo(card)
+        val event = Events.CardChangeZoneEvent(card, Zone.HAND, Zone.DISCARD, true, info)
+        gameEvents.fire(event)
+        include(event.createTimeline())
+        later {
+            cardHand.removeCard(card)
+            discardPile.addCardAtTop(card)
+            checkCardMaximums()
+            val afterEvent = event.copy(before = false)
+            gameEvents.fire(afterEvent)
+            include(afterEvent.createTimeline())
+        }
+    }
 
     private fun currentTurnStartReserves(): Int = encounterBehaviours.fold(Config.baseReserves) { acc, cur ->
         cur.modifyReserves(controller, acc)
@@ -1832,13 +1903,17 @@ class GameControllerImpl(
     }
 
     enum class Zone {
-        STACK, HAND, REVOLVER, AFTERLIFE, LIMBO
+        STACK, HAND, REVOLVER, AFTERLIFE, LIMBO, DISCARD
     }
 
     object Config {
 
         private val configFile by lazy {
             ConfigFileManager.getConfigFile("gameConfig")
+        }
+
+        val enableExperimentalHand: Boolean by lazy {
+            configFile.get<Boolean>("enableExperimentalHand")
         }
 
         val baseReserves: Int by lazy {

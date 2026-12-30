@@ -238,6 +238,14 @@ class Timeline(private val _actions: MutableList<TimelineAction> = mutableListOf
             })
         }
 
+        fun includeWhile(condition: () -> Boolean, block: TimelineBuilderDSL.() -> Unit) {
+            later {
+                if (!condition()) return@later
+                block()
+                includeWhile(condition, block)
+            }
+        }
+
         fun parallelActions(vararg actions: TimelineAction) {
             timelineActions.add(ParallelTimelineAction(actions.toList()))
         }

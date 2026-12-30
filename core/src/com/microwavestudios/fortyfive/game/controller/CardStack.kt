@@ -20,7 +20,7 @@ class CardStack(
     }
 
     fun shuffleCardIntoStack(card: Card, random: Random) {
-        cards.add(cards.indices.randomOrNull(random) ?: 0, card)
+        cards.add((0..cards.size).randomOrNull(random) ?: 0, card)
     }
 
     fun set(cards: MutableList<Card>) {
@@ -60,7 +60,11 @@ class CardStack(
 
     fun isEmpty(): Boolean = cards.isEmpty()
 
+    fun isNotEmpty(): Boolean = !isEmpty()
+
     fun size(): Int = cards.size
+
+    operator fun contains(card: Card): Boolean = card in cards
 
     fun shuffle(random: Random) {
         cards.shuffle(random)

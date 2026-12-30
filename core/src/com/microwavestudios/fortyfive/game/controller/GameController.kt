@@ -86,6 +86,7 @@ interface GameController {
 
     val revolver: IRevolver
     val cardStack: CardStack
+    val discardPile: CardStack
     val afterlife: IAfterlife
     val cardHand: ICardHand
 
@@ -189,6 +190,8 @@ interface GameController {
      * take a bullet from the hand and put it under the stack
      */
     fun putCardFromHandUnderTheStackTimeline(card: Card): Timeline
+
+    fun putCardFromDiscardPileUnderStackTimeline(card: Card): Timeline
 
     /**
      * puts [amount] of cards with name [cardType] directly into the afterlife

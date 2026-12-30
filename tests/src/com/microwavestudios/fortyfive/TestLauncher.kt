@@ -37,12 +37,12 @@ import kotlin.system.exitProcess
 class TestLauncher {
 
     val gameControllerTests: Array<GameControllerTest> = arrayOf(
-//        BasicEncounterTest(),
-//        AfterlifeTest(),
-//        StatusEffectTest(),
-//        TemporaryBehaviourTest(),
-//        TalismanBulletAndGoldNuggetTest(),
-//        DmgComboAndHybridTest(),
+        BasicEncounterTest(),
+        AfterlifeTest(),
+        StatusEffectTest(),
+        TemporaryBehaviourTest(),
+        TalismanBulletAndGoldNuggetTest(),
+        DmgComboAndHybridTest(),
         SniperActionsTest(),
     )
 

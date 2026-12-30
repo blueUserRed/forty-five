@@ -1,6 +1,7 @@
 package com.microwavestudios.fortyfive.screen.screens
 
 import com.badlogic.gdx.Gdx
+import com.badlogic.gdx.graphics.Color
 import com.badlogic.gdx.graphics.Texture
 import com.badlogic.gdx.graphics.g2d.Batch
 import com.badlogic.gdx.math.Interpolation
@@ -632,6 +633,32 @@ class EncounterScreen : ScreenCreator(), EncounterScreenOffsetProvider {
             y = 0f
             width = 320f
             height = 110f
+        }
+
+        if (GameControllerImpl.Config.enableExperimentalHand) box {
+            width = 130f
+            height = 120f
+            y = 0f
+            x = worldWidth - 2 * width
+            flexDirection = FlexDirection.COLUMN
+            horizontalAlign = CustomAlign.CENTER
+            verticalAlign = CustomAlign.CENTER
+
+            label("roadgeek", "D", Color.BLACK, 40) {
+                width = 60f
+                height = 60f
+                backgroundHandle = "white_texture"
+                originCenter()
+                setAlignment(Align.center)
+                animateRotationSinus(amplitude = 8f, frequency = 0.6f)
+            }
+
+            label("roadgeek", "", Colors.White, 30) {
+                gameEvents.watchFor<UpdateUiEvent> { (controller) ->
+                    text = controller.discardPile.size().toString()
+                }
+                syncDimensions()
+            }
         }
 
         box {

@@ -1466,7 +1466,7 @@ class CardActor(
             Zone.AFTERLIFE -> Vector2(
                 x, y + 200f
             )
-            Zone.STACK, Zone.LIMBO -> return@later
+            Zone.STACK, Zone.LIMBO, Zone.DISCARD -> return@later
         }
         val moveAction = MoveToAction()
         moveAction.setPosition(target.x, target.y)

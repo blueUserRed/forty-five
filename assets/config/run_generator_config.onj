@@ -98,22 +98,22 @@ encounterModifierPools: [
         maxModifiers: 0,
         modifiers: []
     },
-    {
-        majorDifficulty: 1,
-        modifierProbability: 1.0,
-        maxModifiers: 1,
-        modifiers: [ "Draft" ]
-    },
 //    {
-//        majorDifficulty: 2,
-//        modifierProbability: 0.4,
-//        maxModifiers: 2,
-//        modifiers: [
-//            "Rain", "Moist", "BewitchedMist", "Frost", "AnOfferYouCantRefuse",
-//            "BulletSkipping", "Sacrifice", "Confused", "Fog", "MoneyForNothing",
-//            "Drunk", "SneakAttack", "Unique", "Draft"
-//        ]
+//        majorDifficulty: 1,
+//        modifierProbability: 1.0,
+//        maxModifiers: 1,
+//        modifiers: [ "Draft" ]
 //    },
+    {
+        majorDifficulty: 2,
+        modifierProbability: 0.4,
+        maxModifiers: 2,
+        modifiers: [
+            "Rain", "Moist", "BewitchedMist", "Frost", "AnOfferYouCantRefuse",
+            "BulletSkipping", "Sacrifice", "Confused", "Fog", "MoneyForNothing",
+            "Drunk", "SneakAttack", "Unique", "Draft"
+        ]
+    },
 ],
 
 encounterModifierBlacklist: [
