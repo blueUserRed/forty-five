@@ -152,8 +152,8 @@ fun cleanupAssets(tmpDir: File) {
         ?.forEach { it.deleteRecursively() }
 
     debug("removing test dirs")
-    (tmpDir / "blobs/test_logs").deleteRecursively()
-    (tmpDir / "blobs/test-maps").deleteRecursively()
+    (tmpDir / "test_logs").deleteRecursively()
+    (tmpDir / "test-maps").deleteRecursively()
 
     debug("removing log file")
     (tmpDir / "logging/forty-five.log").delete()
