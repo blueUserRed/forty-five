@@ -1169,6 +1169,12 @@ class CardActor(
 
     override var dropShadow: DropShadow? = null
 
+    var dropShadowEnabled: Boolean = true
+        set(value) {
+            field = value
+            if (!value) dropShadow = null
+        }
+
     private val onLayout: MutableList<() -> Unit> = mutableListOf()
 
     private val _lifetime: EndableLifetime = EndableLifetime()
@@ -1272,6 +1278,7 @@ class CardActor(
             return
         }
         if (
+            dropShadowEnabled &&
             (!card.inGame || card.inZone(Zone.REVOLVER)) &&
             (dropShadow == null || dropShadow == defaultFocusDropShadow)
         ) {
@@ -1288,6 +1295,7 @@ class CardActor(
             return
         }
         if (
+            dropShadowEnabled &&
             (!card.inGame || card.inZone(Zone.REVOLVER)) &&
             (dropShadow == null || dropShadow == defaultFocusDropShadow)
         ) {

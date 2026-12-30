@@ -71,8 +71,6 @@ class DraftScreen : ScreenCreator() {
     private val collectedDeck: MutableList<CardPrototype> = mutableListOf()
 
     override fun getRoot(): Group = newGroup {
-        RandomCardSelection.allCardPrototypes
-
         width = worldWidth
         height = worldHeight
         x = 0f
@@ -161,6 +159,7 @@ class DraftScreen : ScreenCreator() {
         }
         events.watchFor<CardPickedEvent> { (pickedCard) ->
             pickable = false
+            dropShadowEnabled = false
             if (pickedCard === card) return@watchFor
             val baseVelocity = Vector2((index - 1) * 1500f, 1000f)
             val randomVelocity = Vector2(
