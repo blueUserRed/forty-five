@@ -1,16 +1,17 @@
 package com.microwavestudios.fortyfive.game.widgets
 
+import com.badlogic.gdx.Gdx
 import com.badlogic.gdx.graphics.g2d.Batch
 import com.badlogic.gdx.math.Interpolation
 import com.badlogic.gdx.math.Vector2
 import com.badlogic.gdx.scenes.scene2d.Actor
 import com.badlogic.gdx.scenes.scene2d.Touchable
 import com.badlogic.gdx.utils.Align
-import com.microwavestudios.fortyfive.animation.PropertyAnimation
+import com.badlogic.gdx.utils.BufferUtils
+import com.microwavestudios.fortyfive.FortyFive
 import com.microwavestudios.fortyfive.game.card.Card
 import com.microwavestudios.fortyfive.game.card.CardActor
 import com.microwavestudios.fortyfive.game.controller.RevolverRotation
-import com.microwavestudios.fortyfive.game.widgets.RevolverSlot.Companion.revolverSlotGroup
 import com.microwavestudios.fortyfive.keyInput.GameInputs
 import com.microwavestudios.fortyfive.keyInput.InputActor
 import com.microwavestudios.fortyfive.keyInput.KeyboardFocusable
@@ -26,7 +27,6 @@ import com.microwavestudios.fortyfive.utils.Promise
 import com.microwavestudios.fortyfive.utils.Timeline
 import com.microwavestudios.fortyfive.utils.Utils
 import com.microwavestudios.fortyfive.utils.alpha
-import com.microwavestudios.fortyfive.utils.asPromise
 import com.microwavestudios.fortyfive.utils.collectParallelTimeline
 import com.microwavestudios.fortyfive.utils.component1
 import com.microwavestudios.fortyfive.utils.component2
@@ -35,11 +35,10 @@ import com.microwavestudios.fortyfive.utils.degrees
 import com.microwavestudios.fortyfive.utils.requireNull
 import com.microwavestudios.fortyfive.utils.setPosition
 import com.microwavestudios.fortyfive.utils.unreachable
-import java.text.NumberFormat
+import org.lwjgl.openal.AL11
 import kotlin.math.abs
 import kotlin.math.cos
 import kotlin.math.sin
-import kotlin.ranges.contains
 
 class NewRevolver(
     private val screen: RenderableScreen,
@@ -87,6 +86,7 @@ class NewRevolver(
             val cardInSlot = slot.card
             requireNotNull(cardInSlot) { "cant remove card from slot without card: $slot" }
             slot.card = null
+            cardInSlot.presentation.forceGetActor().leaveInputStateManually(GameInputs.States.manuallyFocused)
             createdActor!!.removeActor(cardInSlot.presentation.forceGetActor())
         }
         createdActor!!.invalidateHierarchy()
@@ -145,22 +145,33 @@ class NewRevolver(
         return slots[slot - 1].card
     }
 
-    override fun getCardTriggerPosition(): Vector2 =
-        Vector2(slots[0].slotActor.x - slotSize * 2, slots[4].slotActor.y + slotSize * 2)
+    override fun getCardTriggerPosition(): Vector2 = Vector2(-164f, 421f)
 
-    override fun getMirroredCardTriggerPosition(): Vector2 =
-        Vector2(slots[3].slotActor.x - slotSize * 2, slots[4].slotActor.y + slotSize * 2)
+    override fun getMirroredCardTriggerPosition(): Vector2 {
+        val createdActor = createdActor
+        requireNotNull(createdActor)
+        val middleX = createdActor.width / 2f
+        val triggerPosX = getCardOnShotTriggerPosition().x
+        val offset = abs(middleX - triggerPosX)
+        val newX = middleX + offset + cardSize
+        return Vector2(newX, 350f)
+    }
 
-    override fun getCardOnShotTriggerPosition(): Vector2 =
-        Vector2(slots[4].slotActor.x, slots[4].slotActor.y + slots[0].slotActor.height * 3)
+    override fun getCardOnShotTriggerPosition(): Vector2 = Vector2(126f, 519f)
 
     override fun rotate(rotation: RevolverRotation): Timeline {
         if (rotation.amount == 0) return Timeline.emptyTimeline
-        return when (rotation) {
+        val rotationTimeline = when (rotation) {
             is RevolverRotation.Right -> rotateRight(rotation.amount)
             is RevolverRotation.Left -> rotateLeft(rotation.amount)
             else -> unreachable()
         }
+        return Timeline.parallel(
+            rotationTimeline,
+            Timeline.timeline {
+                action { FortyFive.soundPlayer.situation("revolver_rotation", screen) }
+            }
+        )
     }
 
     private fun rotateRight(amount: Int): Timeline = Timeline.timeline {
@@ -256,7 +267,6 @@ class NewRevolver(
     private fun ScreenCreator.createWithReceiver() = newGroup {
         width = revolverWidth
         heightByAspectRatio(1856.0 / 2347.0)
-
         onLayout { slotActors.forEach { it.position(angleForIndex(it.num - 1)) } }
 
         image {
@@ -347,6 +357,10 @@ class NewRevolver(
             y = 50f
             fixedZIndex = 5
         }
+        GameInputs.focusShortcutRevolverSlots.forEachIndexed { index, input ->
+            val slot = Utils.convertSlotRepresentation(index + 1)
+            focusShortcut(input, { slots[slot - 1].forceGetActor() })
+        }
     }
 
 
@@ -385,7 +399,7 @@ class NewRevolver(
             dropShadow = selectionDropShadow
             touchable = Touchable.enabled
             keyboardFocusable = KeyboardFocusable.LEAF
-            joinGroup(revolverSlotGroup)
+            joinGroup(IRevolver.revolverSlotGroup)
             val slotNum = Utils.convertSlotRepresentation(num)
             focusShortcut(GameInputs.focusShortcutRevolverSlots[slotNum - 1])
             observeInputState(
@@ -407,7 +421,7 @@ class NewRevolver(
             isDropTarget = true
             onDrop { actor ->
                 if (actor !is CardActor) return@onDrop
-                events.fire(CardHand.CardDraggedOntoSlotEvent(actor.card, slots.find { it.num == num }!!))
+                events.fire(ICardHand.CardDraggedOntoSlotEvent(actor.card, slots.find { it.num == num }!!))
             }
         }
 
@@ -429,6 +443,8 @@ class NewRevolver(
         }
 
         override fun draw(batch: Batch?, parentAlpha: Float) {
+            val cardInSelectionMode = card?.presentation?.forceGetActor()?.inSelectionMode ?: false
+            selectionDropShadow.showDropShadow = cardInSelectionMode || selectionPromise != null
             super.draw(batch, parentAlpha)
         }
 
@@ -436,13 +452,11 @@ class NewRevolver(
 
         fun enterSelectionMode(promise: Promise<IRevolverSlot>) {
             selectionPromise = promise
-            selectionDropShadow.showDropShadow = true
             revolverEvents.fire(SlotEnteredSelectionModeEvent(num))
         }
 
         fun exitSelectionMode() {
             selectionPromise = null
-            selectionDropShadow.showDropShadow = false
             revolverEvents.fire(SlotLeftSelectionModeEvent(num))
         }
 

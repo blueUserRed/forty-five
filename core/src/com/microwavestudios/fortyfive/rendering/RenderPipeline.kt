@@ -28,13 +28,10 @@ import com.microwavestudios.fortyfive.resources.ResourceHandle
 import com.microwavestudios.fortyfive.screen.RenderableScreen
 import com.microwavestudios.fortyfive.utils.*
 
-class RenderPipeline(screen: RenderableScreen) : ResourceBorrower {
+class RenderPipeline(private var screen: RenderableScreen) : ResourceBorrower {
 
-    private var screen = screen
-
-    private val _lifetime = EndableLifetime()
     val lifetime: Lifetime
-        get() = _lifetime
+        field = EndableLifetime()
 
     private val batch: SpriteBatch = SpriteBatch().also { lifetime.tieDisposable(it) }
 
@@ -75,13 +72,18 @@ class RenderPipeline(screen: RenderableScreen) : ResourceBorrower {
     private var popoutReferenceTime: Long = -1
     private var shakeReferenceTime: Long = -1
 
+    private val defaultVignettePower: Float = 3f
+    private val defaultVignetteStrength: Float = 1.3f
+    private var vignettePower: Float = 3f
+    private var vignetteStrength: Float = 1.3f
+
     private val parryPostProcessingStep: (source: FrameBuffer) -> Unit by lazy {
         if (parryShader.isNotResolved) FortyFive.resourceManager.forceResolve(parryShader)
         shaderPostProcessingStep(parryShader.getOrError())
     }
 
     init {
-//        val testShader = FortyFive.resourceManager.forceGet<BetterShader>(this, lifetime, "heal_shader")
+//        val testShader = FortyFive.resourceManager.forceGet<BetterShader>(this, lifetime, "drunk_shader")
 //        additionalPostProcessingSteps.add(shaderPostProcessingStep(testShader))
     }
 
@@ -98,6 +100,10 @@ class RenderPipeline(screen: RenderableScreen) : ResourceBorrower {
         )
         batch.flush()
         batch.shader = null
+    }
+
+    fun addShaderPostProcessingStep(shader: BetterShader) {
+        additionalPostProcessingSteps.add(shaderPostProcessingStep(shader))
     }
 
     fun render(deltaTime: Float) {
@@ -139,12 +145,15 @@ class RenderPipeline(screen: RenderableScreen) : ResourceBorrower {
 
     private fun postprocessAndRenderToScreen(frameBuffer: FrameBuffer) {
         val viewport = screen.viewport
+        val postProcess = screen.doPostProcessing
         val postprocessors = mutableListOf<((FrameBuffer) -> Unit)>({ source ->
-            if (postprocessor.isNotResolved) FortyFive.resourceManager.forceResolve(postprocessor)
-            val postprocessor = postprocessor.getOrError()
-            batch.shader = postprocessor.shader
-            postprocessor.prepare(screen)
-            setPostprocessorUniforms(postprocessor)
+            if (postProcess) {
+                if (postprocessor.isNotResolved) FortyFive.resourceManager.forceResolve(postprocessor)
+                val postprocessor = postprocessor.getOrError()
+                batch.shader = postprocessor.shader
+                postprocessor.prepare(screen)
+                setPostprocessorUniforms(postprocessor)
+            }
             batch.draw(
                 source.colorBufferTexture,
                 0f, 0f,
@@ -152,7 +161,7 @@ class RenderPipeline(screen: RenderableScreen) : ResourceBorrower {
                 0f, 0f, 1f, 1f // flips the y-axis
             )
             batch.flush()
-            batch.shader = null
+            if (postProcess) batch.shader = null
         })
         postprocessors.addAll(additionalPostProcessingSteps)
 
@@ -314,6 +323,13 @@ class RenderPipeline(screen: RenderableScreen) : ResourceBorrower {
         postprocessor.shader.setUniformf("u_popoutTime", TimeUtils.timeSinceMillis(popoutReferenceTime).toFloat() / 1000f)
         postprocessor.shader.setUniformi("u_doShake", if (shakeReferenceTime == -1L) 0 else 1)
         postprocessor.shader.setUniformf("u_shakeTime", TimeUtils.timeSinceMillis(shakeReferenceTime).toFloat() / 1000f)
+        postprocessor.shader.setUniformf("u_vignetteStrength", vignetteStrength)
+        postprocessor.shader.setUniformf("u_vignettePower", vignettePower)
+    }
+
+    fun changeVignetteForScreen(strength: Float, power: Float) {
+        vignetteStrength = strength
+        vignettePower = power
     }
 
     fun screenChanged(newScreen: RenderableScreen) {
@@ -328,6 +344,8 @@ class RenderPipeline(screen: RenderableScreen) : ResourceBorrower {
         shakeReferenceTime = -1
         shootReferenceTime = -1
         popoutReferenceTime = -1
+        vignetteStrength = defaultVignetteStrength
+        vignettePower = defaultVignettePower
     }
 
     fun sizeChanged() {
@@ -335,7 +353,7 @@ class RenderPipeline(screen: RenderableScreen) : ResourceBorrower {
     }
 
     fun dispose() {
-        _lifetime.die()
+        lifetime.die()
         earlyRenderTasks.forEach { it.dispose() }
         lateRenderTasks.forEach { it.dispose() }
     }

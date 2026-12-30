@@ -15,6 +15,7 @@ import com.microwavestudios.fortyfive.animation.DefaultInterpolators
 import com.microwavestudios.fortyfive.animation.Interpolator
 import com.microwavestudios.fortyfive.animation.PropertyAnimation
 import com.microwavestudios.fortyfive.keyInput.GameInputs
+import com.microwavestudios.fortyfive.keyInput.InputActor
 import com.microwavestudios.fortyfive.resources.ResourceBorrower
 import com.microwavestudios.fortyfive.resources.ResourceHandle
 import com.microwavestudios.fortyfive.screen.RenderableScreen
@@ -30,6 +31,7 @@ import com.microwavestudios.fortyfive.screen.commonComponents.TutorialInfoActor
 import com.microwavestudios.fortyfive.screen.commonComponents.RunBoardCreator.getSharedRunBoard
 import com.microwavestudios.fortyfive.screen.actors.*
 import com.microwavestudios.fortyfive.screen.commonComponents.PopupCreator.getSharedPopup
+import com.microwavestudios.fortyfive.screen.commonComponents.ToTitleScreenCreator
 import com.microwavestudios.fortyfive.utils.EventPipeline
 import com.microwavestudios.fortyfive.utils.TemplateString
 import com.microwavestudios.fortyfive.utils.Timeline
@@ -54,10 +56,16 @@ abstract class ScreenCreator : ResourceBorrower {
     abstract val viewport: Viewport
 
     /**
-     * if true, the [SoundPlayer][com.microwavestudios.fortyfive.screen.SoundPlayer] plays ambient sounds
+     * if true, the [SoundPlayer][com.microwavestudios.fortyfive.audio.SoundPlayer] plays ambient sounds
      * in line with the biome the player is in
      */
     abstract val playAmbientSounds: Boolean
+
+    /**
+     * if true, the [RenderPipeline][com.microwavestudios.fortyfive.rendering.RenderPipeline] will use apply the default
+     * postprocessor
+     */
+    open val doPostProcessing: Boolean = true
 
     abstract val background: ResourceHandle?
 
@@ -78,11 +86,6 @@ abstract class ScreenCreator : ResourceBorrower {
      * automatically cast the context to the correct type.
      */
     var _context: Any? = null
-
-    private val _namedActors: MutableMap<String, Actor> = mutableMapOf()
-    val namedActors: Map<String, Actor>
-        get() = _namedActors
-
 
     fun start(screen: RenderableScreen, context: Any?) {
         this.screen = screen
@@ -198,8 +201,8 @@ abstract class ScreenCreator : ResourceBorrower {
     }
 
     fun Actor.name(name: String) {
-        _namedActors[name] = this
         this.name = name
+        screen.addNamedActor(name, this)
     }
 
     /**
@@ -534,7 +537,10 @@ abstract class ScreenCreator : ResourceBorrower {
         }
     }
 
-    fun CustomGroup.focusBackgrounds(normal: ResourceHandle, focus: ResourceHandle) {
+    fun <T> T.focusBackgrounds(
+        normal: ResourceHandle,
+        focus: ResourceHandle
+    ) where T : InputActor, T : BackgroundActor {
         backgroundHandle = normal
         observeInputState(
             GameInputs.States.focused,
@@ -598,14 +604,7 @@ abstract class ScreenCreator : ResourceBorrower {
     ) {
         screen.events.link(events)
         val navbarObjects = mutableListOf<NavbarCreator.NavBarObject>()
-
-        val settings: CustomGroup? = if (hasSettings) {
-            val (settings, settingsObject) = getSharedSettingsMenu(worldWidth, worldHeight, events)
-            navbarObjects.add(settingsObject)
-            settings
-        } else {
-            null
-        }
+        if (hasTitleScreen) navbarObjects.add(ToTitleScreenCreator.getSharedTitleScreen(this@ScreenCreator))
 
         val backpack = if (hasBackpack) {
             val (backpack, backpackObject) = getSharedBackpack(worldWidth, worldHeight, events, events, false)
@@ -631,12 +630,19 @@ abstract class ScreenCreator : ResourceBorrower {
             null
         }
 
+        val settings: CustomGroup? = if (hasSettings) {
+            val (settings, settingsObject) = getSharedSettingsMenu(worldWidth, worldHeight, events)
+            navbarObjects.add(settingsObject)
+            settings
+        } else {
+            null
+        }
+
         if (hasNavbar) {
             val navbar = getSharedNavBar(
                 worldWidth, worldHeight,
                 navbarObjects,
-                screen,
-                isLeft = navbarIsLeft
+                screen
             )
             actor(navbar) {
                 onLayoutAndNow { y = worldHeight - height }

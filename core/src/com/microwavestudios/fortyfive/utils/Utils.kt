@@ -284,7 +284,8 @@ fun <T> Collection<Pair<Int, T>>.weightedRandom(random: Random = Random): T =
 fun <T> Collection<Pair<Int, T>>.weightedRandomOrNull(random: Random = Random): T? {
     if (isEmpty()) return null
     val total = this.sumOf { abs(it.first) }
-    val choice = (0..total).random(random)
+    if (total == 0) return random(random).second
+    val choice = (1..total).random(random)
     var acc = 0
     this.forEach { (weight, value) ->
         acc += abs(weight)
@@ -383,6 +384,8 @@ fun <T> List<T>.with(element: T): List<T> {
     return MutableList(size + 1) { i -> if (i == size) element else get(i) }
 }
 
+fun <T> T.wrapList(): List<T> = listOf(this)
+
 inline fun <reified U> Iterable<*>.findInstance(): U? {
     forEach { cur ->
         if (cur is U) return cur
@@ -455,7 +458,7 @@ object Utils {
     fun hashFile(file: File): String {
         val buffer = ByteArray(4096)
         val stream = BufferedInputStream(FileInputStream(file))
-        val digest = MessageDigest.getInstance("MD5")
+        val digest = MessageDigest.getInstance("SHA-256")
         var count = 0
         while (true) {
             count = stream.read(buffer)

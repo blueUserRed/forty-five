@@ -20,9 +20,8 @@ import com.microwavestudios.fortyfive.profile.MapSaver
 import com.microwavestudios.fortyfive.profile.RunSave
 import com.microwavestudios.fortyfive.screen.BakedDropShadow
 import com.microwavestudios.fortyfive.screen.ScreenManager
-import com.microwavestudios.fortyfive.screen.actors.CustomLabel
-import com.microwavestudios.fortyfive.screen.commonComponents.TutorialInfoActor
 import com.microwavestudios.fortyfive.screen.ScreenController
+import com.microwavestudios.fortyfive.audio.Themes
 import com.microwavestudios.fortyfive.screen.actors.CustomAlign
 import com.microwavestudios.fortyfive.screen.actors.FlexDirection
 import com.microwavestudios.fortyfive.screen.actors.NewLabel
@@ -32,7 +31,6 @@ import com.microwavestudios.fortyfive.screen.commonComponents.WarningParent
 import com.microwavestudios.fortyfive.screen.screenBuilder.ScreenCreator
 import com.microwavestudios.fortyfive.utils.Colors
 import com.microwavestudios.fortyfive.utils.EventPipeline
-import com.microwavestudios.fortyfive.utils.requireNot
 import kotlin.reflect.KClass
 
 class MapScreen : ScreenCreator() {
@@ -85,6 +83,7 @@ class MapScreen : ScreenCreator() {
     private val mapScreenController = object : ScreenController() {
 
         override fun onActive() {
+            FortyFive.soundPlayer.changeTheme(Themes.MAP)
             val teleportPlayerTo = context.teleportPlayerTo ?: return
             mapWidget.teleportPlayer(teleportPlayerTo)
         }
@@ -237,13 +236,21 @@ class MapScreen : ScreenCreator() {
             encounterModifiers()
         }
 
-        val startButton = label("red wing", "Start", fontSize = 32) {
-            name("StartButton")
+        val startButton = label(
+            "red wing",
+            "Start",
+            fontSize = 32,
+            backgroundHints = arrayOf("map_detail_encounter_button", "map_detail_encounter_button_hover")
+        ) {
+            name("mapStartButton")
             setAlignment(Align.center)
             width = 200f * 0.8f
             height = 60f
             fontColor = Colors.Red
-            backgroundHandle = "map_detail_encounter_button"
+            focusBackgrounds(
+                "map_detail_encounter_button",
+                "map_detail_encounter_button_hover"
+            )
             touchable = Touchable.enabled
             keyboardFocusable = KeyboardFocusable.LEAF
             marginBottom = 27f
@@ -275,12 +282,10 @@ class MapScreen : ScreenCreator() {
             observeInputState(
                 GameInputs.States.focused,
                 {
-                    backgroundHandle = "map_detail_encounter_button_hover"
                     fontColor = Colors.White
                     dropShadow.showDropShadow = true
                 },
                 {
-                    backgroundHandle = "map_detail_encounter_button"
                     fontColor = Colors.Red
                     dropShadow.showDropShadow = false
                 },
@@ -345,9 +350,9 @@ class MapScreen : ScreenCreator() {
             flexDirection = FlexDirection.ROW
             verticalAlign = CustomAlign.CENTER
             horizontalAlign = CustomAlign.SPACE_AROUND
-            val icon = GraphicsConfig.encounterModifierIcon(modifier)
-            val name = GraphicsConfig.encounterModifierDisplayName(modifier)
-            val description = GraphicsConfig.encounterModifierDescription(modifier)
+            val icon = modifier.iconHandle
+            val name = modifier.displayName
+            val description = modifier.description
 
             relativeWidth(100f)
             syncHeight()

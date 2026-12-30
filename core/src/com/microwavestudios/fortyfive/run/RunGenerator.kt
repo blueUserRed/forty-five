@@ -1,6 +1,7 @@
 package com.microwavestudios.fortyfive.run
 
 import com.microwavestudios.fortyfive.FortyFive
+import com.microwavestudios.fortyfive.game.controller.GameControllerImpl
 import com.microwavestudios.fortyfive.map.ApplyStampMapEvent
 import com.microwavestudios.fortyfive.map.ChooseCardMapEvent
 import com.microwavestudios.fortyfive.map.EmptyMapEvent
@@ -144,7 +145,7 @@ class RunGenerator {
             }
             val collection = collections.random(random)
             collections.remove(collection)
-            require(collection.isNotEmpty()) { "run reward collection is empty" }
+            if (collection.isEmpty()) return@repeat
             val reward = collection.random(random)
             rewards.add(reward)
         }
@@ -224,8 +225,8 @@ class RunGenerator {
         ): BaseMapGenerator {
             val options = when (type) {
                 RunType.LIMITED -> listOf(
-                    20 to MapGenType.ThreeLine,
-                    20 to MapGenType.PointCloud,
+                    0 to MapGenType.ThreeLine,
+                    0 to MapGenType.PointCloud,
                     20 to MapGenType.Radial
                 )
                 RunType.CONSTRUCTED -> listOf(
@@ -348,7 +349,8 @@ class RunGenerator {
                         listOf(),
                         true,
                         0,
-                        15, 10,
+                        GameControllerImpl.Config.rewardRerollPriceIncrease,
+                        GameControllerImpl.Config.rewardRerollBasePrice,
                         random.nextLong(),
                         3
                     ).also {
@@ -357,15 +359,6 @@ class RunGenerator {
                 },
                 1, null,
                 27
-            ),
-            BaseMapGenerator.MapGeneratorFillEvent(
-                {
-                    ApplyStampMapEvent(null).also {
-                        it.addStartCondition(MapPredicate.Not(MapPredicate.CurrentNodeCompleted))
-                    }
-                },
-                4, null,
-                15
             ),
             BaseMapGenerator.MapGeneratorFillEvent(
                 {
@@ -413,7 +406,16 @@ class RunGenerator {
                 },
                 2, null,
                 2
-            )
+            ),
+            BaseMapGenerator.MapGeneratorFixedEvent(
+                {
+                    ApplyStampMapEvent(null).also {
+                        it.addStartCondition(MapPredicate.Not(MapPredicate.CurrentNodeCompleted))
+                    }
+                },
+                2, null,
+                2
+            ),
         )
 
         fun lastEncounter(
@@ -608,11 +610,11 @@ class RunGenerator {
                 )
             },
             circles = listOf(
-                RadialMapGenerator.Circle(20f, 3, 0.005f),
-                RadialMapGenerator.Circle(50f, 6, 0.005f),
-                RadialMapGenerator.Circle(70f, 12, 0.005f),
-                RadialMapGenerator.Circle(90f, 15, 0.005f),
-                RadialMapGenerator.Circle(110f, 18, 0.005f),
+                RadialMapGenerator.Circle(20f, 3, 0.005f, 0.1f),
+                RadialMapGenerator.Circle(50f, 6, 0.005f, 0.2f),
+                RadialMapGenerator.Circle(70f, 12, 0.005f, 0.3f),
+                RadialMapGenerator.Circle(90f, 15, 0.005f, 0.4f),
+                RadialMapGenerator.Circle(110f, 18, 0.005f, 0.5f),
             ),
             randomStepsToLastNode = 4,
             decorations = decorationsFor(biome, random),

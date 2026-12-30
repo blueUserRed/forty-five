@@ -1,7 +1,6 @@
 package com.microwavestudios.fortyfive.screen.screens
 
 import com.badlogic.gdx.Gdx
-import com.badlogic.gdx.graphics.Color
 import com.badlogic.gdx.graphics.Texture
 import com.badlogic.gdx.graphics.g2d.Batch
 import com.badlogic.gdx.math.Interpolation
@@ -10,7 +9,6 @@ import com.badlogic.gdx.scenes.scene2d.Actor
 import com.badlogic.gdx.scenes.scene2d.Group
 import com.badlogic.gdx.scenes.scene2d.Touchable
 import com.badlogic.gdx.scenes.scene2d.actions.AlphaAction
-import com.badlogic.gdx.scenes.scene2d.actions.MoveToAction
 import com.badlogic.gdx.scenes.scene2d.utils.Drawable
 import com.badlogic.gdx.utils.Align
 import com.badlogic.gdx.utils.TimeUtils
@@ -19,41 +17,30 @@ import com.badlogic.gdx.utils.viewport.Viewport
 import com.microwavestudios.fortyfive.FortyFive
 import com.microwavestudios.fortyfive.animation.AnimState
 import com.microwavestudios.fortyfive.animation.xPositionAbstractProperty
+import com.microwavestudios.fortyfive.audio.ThemeDataPoints
 import com.microwavestudios.fortyfive.game.BannerAnimation
-import com.microwavestudios.fortyfive.game.Bewitched
-import com.microwavestudios.fortyfive.game.Bounty
-import com.microwavestudios.fortyfive.game.BurningPlayer
 import com.microwavestudios.fortyfive.game.EncounterModifier
-import com.microwavestudios.fortyfive.game.Frozen
 import com.microwavestudios.fortyfive.game.GraphicsConfig
-import com.microwavestudios.fortyfive.game.Poison
-import com.microwavestudios.fortyfive.game.StatusEffect
-import com.microwavestudios.fortyfive.game.Weak
-import com.microwavestudios.fortyfive.game.card.ActorCardPresentation
 import com.microwavestudios.fortyfive.game.card.Card
 import com.microwavestudios.fortyfive.game.card.CardActor
 import com.microwavestudios.fortyfive.game.card.CardPresentation
-import com.microwavestudios.fortyfive.game.card.CardType
 import com.microwavestudios.fortyfive.game.card.DetailDescriptionHandler
-import com.microwavestudios.fortyfive.game.card.PresentationProvider
-import com.microwavestudios.fortyfive.game.card.RandomCardSelection
+import com.microwavestudios.fortyfive.game.controller.EncounterContext
 import com.microwavestudios.fortyfive.game.controller.GameController
 import com.microwavestudios.fortyfive.game.controller.GameControllerImpl
 import com.microwavestudios.fortyfive.game.enemy.Enemy
+import com.microwavestudios.fortyfive.game.enemy.EnemyOverlayActor
 import com.microwavestudios.fortyfive.game.enemy.NextEnemyAction
-import com.microwavestudios.fortyfive.game.enemy.StatusBar
 import com.microwavestudios.fortyfive.keyInput.GameInputs
 import com.microwavestudios.fortyfive.keyInput.InputManager
 import com.microwavestudios.fortyfive.keyInput.KeyboardFocusable
 import com.microwavestudios.fortyfive.screen.ScreenManager
 import com.microwavestudios.fortyfive.game.widgets.Afterlife
+import com.microwavestudios.fortyfive.game.widgets.IRevolver
 import com.microwavestudios.fortyfive.screen.commonComponents.WarningParent
 import com.microwavestudios.fortyfive.screen.screenController.BiomeBackgroundScreenController
-import com.microwavestudios.fortyfive.game.widgets.CardHand
 import com.microwavestudios.fortyfive.game.widgets.NewCardHand
 import com.microwavestudios.fortyfive.game.widgets.NewRevolver
-import com.microwavestudios.fortyfive.game.widgets.Revolver
-import com.microwavestudios.fortyfive.game.widgets.RevolverSlot
 import com.microwavestudios.fortyfive.game.widgets.StatusEffectBarCreator
 import com.microwavestudios.fortyfive.profile.Profile
 import com.microwavestudios.fortyfive.rendering.BetterShader
@@ -67,6 +54,7 @@ import com.microwavestudios.fortyfive.screen.actors.CustomAlign
 import com.microwavestudios.fortyfive.screen.actors.FlexDirection
 import com.microwavestudios.fortyfive.screen.actors.setText
 import com.microwavestudios.fortyfive.screen.commonComponents.DetailWidget
+import com.microwavestudios.fortyfive.screen.commonComponents.EnemyActorFactory
 import com.microwavestudios.fortyfive.screen.screenBuilder.ScreenCreator
 import com.microwavestudios.fortyfive.utils.*
 import kotlin.math.abs
@@ -74,9 +62,9 @@ import kotlin.math.absoluteValue
 import kotlin.random.Random
 import kotlin.reflect.KClass
 
-class EncounterScreen : ScreenCreator() {
+class EncounterScreen : ScreenCreator(), EncounterScreenOffsetProvider {
 
-    override val name: String = "gameScreen"
+    override val name: String = "encounterScreen"
 
     val worldWidth = 1600f
     val worldHeight = 900f
@@ -94,6 +82,8 @@ class EncounterScreen : ScreenCreator() {
 
     val gameEvents: EventPipeline = EventPipeline()
 
+    private val context: EncounterContext by lazy { context() }
+
     private lateinit var reservesAnimationTarget: Actor
     private lateinit var deckAnimationTarget: Actor
 
@@ -109,38 +99,23 @@ class EncounterScreen : ScreenCreator() {
 
     private val revolver by lazy {
         NewRevolver(screen, gameEvents)
-//        Revolver(
-//            "revolver_drum",
-//            "revolver_slot_texture",
-//            200f,
-//            110f,
-//            0.2f,
-//            gameEvents,
-//            screen
-//        ).apply {
-//            cardScale = 0.9f
-//            radius = 140f
-//            rotationOff = (Math.PI / 2f) + (2f * Math.PI) / 5f
-//        }
     }
 
     private val cardHand by lazy {
         NewCardHand()
-//        CardHand(
-//            screen,
-//            300f,
-//            596f * 0.22f,
-//            100f
-//        )
     }
 
     private val bgZoom: Float = 1.07f
     private val bgScreenController by lazy {
-        BiomeBackgroundScreenController(screen, bgZoom)
+        val controller = BiomeBackgroundScreenController(screen, bgZoom)
+        context.forceBackground?.let { controller.forceBackground(it) }
+        controller
     }
 
-    private var bgOffX: Float = 0f
-    private var bgOffY: Float = 0f
+    override var bgOffX: Float = 0f
+        private set
+    override var bgOffY: Float = 0f
+        private set
 
     private val shieldIconPromise: Promise<Drawable> by lazy {
         FortyFive.resourceManager.request(this, this.screen.lifetime, "shield_icon_large")
@@ -177,17 +152,17 @@ class EncounterScreen : ScreenCreator() {
         height = worldHeight
 
         cardRevolverDragAndDrop =
-            screen.inputManager.addDragAndDrop(CardActor.cardGroup, RevolverSlot.revolverSlotGroup)
+            screen.inputManager.addDragAndDrop(CardActor.cardGroup, IRevolver.revolverSlotGroup)
         cardUnderDeckDragAndDrop =
             screen.inputManager.addDragAndDrop(CardActor.cardGroup, underDeckGroup)
 
         image {
+            name("encounter_screen_player")
             backgroundHandle = "encounter_player"
             x = 40f
             y = 0f
             relativeHeight(100f)
             widthByAspectRatio(662.0 / 1080.0)
-
             gameEvents.watchFor<UpdateUiEvent> {
                 drawOffsetX = bgOffX
                 drawOffsetY = bgOffY
@@ -196,19 +171,20 @@ class EncounterScreen : ScreenCreator() {
 
         group {
             enemyParent = this@group
-            x = 800f
-            y = 250f
-            width = 800f
-            height = 600f
+            x = 0f
+            y = 0f
+            width = worldWidth
+            height = worldHeight
         }
 
         encounterModifierDisplay()
         parryPopup()
         targetSelectionPopup()
-
         playerBar()
+        talismanBar()
+
         actor(afterlife.getActor(this@EncounterScreen)) {
-            y = worldHeight * 0.4f
+            y = worldHeight * 0.5f
         }
 
         group {
@@ -250,6 +226,42 @@ class EncounterScreen : ScreenCreator() {
         )
     }
 
+    private fun CustomGroup.talismanBar() = box box@{
+        flexDirection = FlexDirection.ROW
+        height = 80f
+        syncWidth()
+        centerX()
+        onLayoutAndNow { y = worldHeight - height }
+        isVisible = false
+        image {
+            backgroundHandle = "encounter_talisman_arrow"
+            relativeHeight(100f)
+            widthByAspectRatio(1.0)
+        }
+        image {
+            backgroundHandle = "encounter_talisman_arrow"
+            relativeHeight(100f)
+            widthByAspectRatio(1.0)
+            originCenter()
+            rotation = 180f
+        }
+        gameEvents.watchFor<GameControllerImpl.Events.ShowTalismanEvent> { e ->
+            isVisible = true
+            val talisman = e.talisman
+            val icon = newGroup {
+                name("icon-${talisman.name}")
+                squareDim(80f)
+                backgroundHandle = talisman.iconHandle
+                touchable = Touchable.enabled
+                keyboardFocusable = KeyboardFocusable.LEAF
+                detailWidget = talisman.buildHoverDetail(screen)
+                bindDetailToInputState(GameInputs.States.focused)
+            }
+            val box = this@box
+            box.addActorAt(box.children.size - 1, icon)
+        }
+    }
+
     private fun CustomGroup.enemySpecialAttackAnim() = group {
         val parentWidth = 400f
         height = worldHeight
@@ -271,6 +283,7 @@ class EncounterScreen : ScreenCreator() {
         backgroundHandle = "encounter_encounter_modifier_bg"
         touchable = Touchable.enabled
         keyboardFocusable = KeyboardFocusable.LEAF
+        isVisible = false
 
         dropShadow = BakedDropShadow(
             "encounter_encounter_modifier_bg",
@@ -281,7 +294,7 @@ class EncounterScreen : ScreenCreator() {
 
         val xAnim = propertyAnimation(
             xPositionAbstractProperty(),
-            AnimState("open", worldWidth - width + 50f),
+            AnimState("open", worldWidth - width + 10f),
             AnimState("closed", worldWidth - 90f),
             defaultTime = 100,
             defaultInterpolation = Interpolation.pow2,
@@ -301,6 +314,7 @@ class EncounterScreen : ScreenCreator() {
             flexDirection = FlexDirection.ROW
             horizontalSpacer(35f)
             image {
+                name("encounter_modifier_display_${encounterModifier::class.simpleName}")
                 width = 45f
                 height = 45f
                 backgroundHandle = encounterModifier.iconHandle
@@ -420,193 +434,7 @@ class EncounterScreen : ScreenCreator() {
         }
     }
 
-    private fun createEnemy(
-        x: Float, y: Float,
-        enemy: Enemy,
-        controller: GameController
-    ): Float = with(enemyParent) {
-
-        val enemyHeight = 400f
-        val enemyWidth = enemyHeight * 0.6f
-
-        box {
-            enemy.actor = this
-            flexDirection = FlexDirection.COLUMN
-            this.x = x
-            this.y = y
-            width = enemyWidth
-            height = enemyHeight
-
-            gameEvents.watchFor<UpdateUiEvent> {
-                drawOffsetX = bgOffX * 1.1f
-                drawOffsetY = bgOffY * 1.1f
-            }
-
-            fun chargeTimeline(): Timeline = Timeline.timeline {
-                val origX = x
-                val forwardAction = MoveToAction()
-                forwardAction.x = origX - 50f
-                forwardAction.y = y
-                forwardAction.duration = 0.2f
-                forwardAction.interpolation = Interpolation.pow4
-                val backAction = MoveToAction()
-                backAction.x = origX
-                backAction.y = y
-                backAction.duration = 0.4f
-                backAction.interpolation = Interpolation.smooth
-                action { addAction(forwardAction) }
-                delayUntil { forwardAction.isComplete }
-                action {
-                    removeAction(forwardAction)
-                    addAction(backAction)
-                }
-                delayUntil { backAction.isComplete }
-                action { removeAction(backAction) }
-            }
-
-            enemy.enemyEvents.watchFor<Enemy.PlayChargeAnimationEvent> { event ->
-                event.timeline.resolve(chargeTimeline())
-            }
-
-            actionIndicator(enemy, enemyHeight)
-
-            group {
-                relativeWidth(100f)
-                height = enemyHeight * 0.65f
-
-                keyboardFocusable = KeyboardFocusable.LEAF
-                touchable = Touchable.enabled
-
-                observeInputState(
-                    GameInputs.States.focused,
-                    {
-                        gameEvents.fire(GameControllerImpl.Events.EnemyClicked(enemy, true))
-                    },
-                    {
-                        gameEvents.fire(GameControllerImpl.Events.EnemyClicked(null, true))
-                    },
-                )
-
-                onInput(GameInputs.targetEnemy) {
-                    gameEvents.fire(GameControllerImpl.Events.EnemyClicked(enemy, false))
-                }
-
-                onInput(GameInputs.shootEnemy) {
-                    gameEvents.fire(GameControllerImpl.Events.ShootAtEnemy(enemy))
-                }
-
-                image {
-                    // TODO: add anims back
-                    var heightPercent = 1f
-                    backgroundHandle = enemy.drawableHandle
-                    relativeHeight(100f)
-                    centerX()
-                    onLayout {
-                        height = parent.height * heightPercent
-                        val drawable = drawable ?: return@onLayout
-                        width = height * (drawable.minWidth / drawable.minHeight)
-                    }
-
-                    enemy.enemyEvents.watchFor<Enemy.EnemyDefeated> {
-                        backgroundHandle = "enemy_gravestone"
-                        heightPercent = 0.6f
-                        invalidate()
-                    }
-                }
-
-                image {
-                    backgroundHandle = "card_symbol_marked"
-                    centerX()
-                    onLayoutAndNow { this.y = parent.height / 2 - height / 2 + 30f }
-                    relativeWidth(40f)
-                    touchable = Touchable.disabled
-                    onLayoutAndNow { height = width }
-                    animateRotationSinus(
-                        amplitude = Math.PI.toFloat() * 1.8f,
-                    )
-                    animateUpAndDownSinus(
-                        method = AnimatedActor.AnimationMethod.DRAW_OFFSET,
-                        amplitude = 14f,
-                        frequency = 0.4f
-                    )
-                    gameEvents.watchFor<GameControllerImpl.Events.EnemySelectionChanged> { (e, controller) ->
-                        val onlyOne = controller.allEnemies.size == 1
-                        val enemySelected = e === enemy
-                        isVisible = !onlyOne && enemySelected
-                    }
-                }
-            }
-
-            group {
-                relativeWidth(100f)
-                height = enemyHeight * 0.1f
-                val statusBar = StatusBar(screen, enemy)
-                actor(statusBar) {
-                    relativeWidth(110f)
-                    relativeHeight(100f)
-                }
-            }
-
-            val statusEffectBar = StatusEffectBarCreator.createStatusBar(
-                this@EncounterScreen,
-                StatusEffectBarCreator.StatusEffectBarTarget.EnemyTarget(enemy, gameEvents)
-            )
-
-            actor(statusEffectBar) {
-                relativeWidth(87f)
-                logicalOffsetX = 30f
-                height = 70f
-            }
-
-        }
-        return enemyWidth
-    }
-
-    private fun CustomGroup.actionIndicator(enemy: Enemy, enemyHeight: Float) = box {
-
-        fun showAction(
-            text: () -> String?,
-            iconHandle: String,
-            secondaryIconHandle: String?
-        ) {
-            image {
-                backgroundHandle = iconHandle
-                width = 45f
-                height = 45f
-            }
-
-            if (secondaryIconHandle != null) image {
-                backgroundHandle = secondaryIconHandle
-                width = 30f
-                height = 30f
-            }
-
-            group {
-                height = 40f
-                backgroundHandle = "wood_box"
-                touchable = Touchable.disabled
-                var curText: String? = text()
-                val label = advancedText("roadgeek", Colors.FortyWhite, 23) {
-                    relativeHeight(58f)
-                    setRawText(curText ?: "", DetailDescriptionHandler.allTextEffects)
-                    centerX()
-                    centerY()
-                    wrap = false
-                    touchable = Touchable.disabled
-                    syncWidth()
-                }
-                isVisible = curText != null && curText != ""
-                onLayoutAndNow { width = (label.width + 25).coerceAtLeast(40f) }
-                onUpdate {
-                    val newText = text()
-                    if (newText == curText) return@onUpdate
-                    isVisible = curText != null && curText != ""
-                    curText = newText
-                    label.setRawText(curText ?: "", DetailDescriptionHandler.allTextEffects)
-                }
-            }
-        }
-
+    private fun CustomGroup.actionIndicator(enemy: Enemy) = box {
         relativeWidth(100f)
         animateUpAndDownSinus(
             method = AnimatedActor.AnimationMethod.DRAW_OFFSET,
@@ -615,8 +443,8 @@ class EncounterScreen : ScreenCreator() {
         )
         flexDirection = FlexDirection.ROW
         horizontalAlign = CustomAlign.CENTER
-        verticalAlign = CustomAlign.CENTER
-        height = enemyHeight * 0.15f
+        verticalAlign = CustomAlign.END
+        height = 90f
         touchable = Touchable.enabled
         bindDetailToInputState(GameInputs.States.focused)
         enemy.enemyEvents.watchFor<Enemy.EnemyActionChangedEvent> { event ->
@@ -635,13 +463,9 @@ class EncounterScreen : ScreenCreator() {
                 subtexts = { DetailDescriptionHandler.extractAllExtraDescriptions(text()) }
             )
             when (val nextAction = event.nextAction) {
-                is NextEnemyAction.ShownEnemyAction -> showAction(
-                    { nextAction.action.indicatorText },
-                    nextAction.action.icon,
-                    nextAction.action.secondaryIcon
-                )
+                is NextEnemyAction.ShownEnemyAction -> nextAction.action.buildShownActionIndicator()
+                is NextEnemyAction.HiddenEnemyAction -> nextAction.action.buildHiddenActionIndicator()
                 is NextEnemyAction.None -> {}
-                is NextEnemyAction.HiddenEnemyAction -> showAction({ "?" },  "unknown_icon", null)
             }
         }
     }
@@ -705,7 +529,7 @@ class EncounterScreen : ScreenCreator() {
         )
         width = 680f
         height = width * (1057f / 1845f)
-        centerX()
+        x = worldWidth * 0.4f
         y = 340f
         flexDirection = FlexDirection.COLUMN
         horizontalAlign = CustomAlign.SPACE_AROUND
@@ -846,6 +670,7 @@ class EncounterScreen : ScreenCreator() {
         var parryPromise: Promise<Boolean>? = null
 
         val parryButton = group {
+            name("parry-button")
             x = -5f
             y = 130f
             rotation = -5f
@@ -861,6 +686,7 @@ class EncounterScreen : ScreenCreator() {
         }
 
         val passButton = group {
+            name("pass-button")
             x = -5f
             y = 50f
             rotation = -5f
@@ -934,6 +760,8 @@ class EncounterScreen : ScreenCreator() {
     }
 
     private fun CustomGroup.holsterButton() = group {
+        name("holster-button")
+
         x = -10f
         y = 200f
 
@@ -943,27 +771,39 @@ class EncounterScreen : ScreenCreator() {
 
         val xAnim = propertyAnimation<CustomGroup, Float>(
             xPositionAbstractProperty(),
-            AnimState("open", -10f),
-            AnimState("closed", -330f),
+            AnimState("open", -18f),
+            AnimState("hover", -5f),
+            AnimState("closed", -350f),
             initialState = "open",
-            defaultTime = 150,
             defaultInterpolation = Interpolation.pow2,
+            defaultTime = 200
         )
+        xAnim.transition("open", "closed", 500, Interpolation.pow2)
+        xAnim.transition("closed", "open", 500, Interpolation.pow2)
+
+        var inParryMenu = false
 
         gameEvents.watchFor<GameControllerImpl.Events.ParryStateChange> { event ->
             if (event.inParryMenu) {
+                inParryMenu = true
                 xAnim.state("closed")
                 holsterFilter.start()
             } else {
+                inParryMenu = false
                 xAnim.state("open")
                 holsterFilter.end()
             }
         }
 
-        focusBackgrounds(
-            normal = "encounter_holster",
-            focus = "encounter_holster_hover"
+        observeInputState(
+            GameInputs.States.focused,
+            { if (!inParryMenu) xAnim.state("hover") },
+            { if (!inParryMenu) xAnim.state("open") },
         )
+
+        focusShortcut(GameInputs.focusShortcutHolsterButton)
+
+        backgroundHandle = "encounter_holster"
         rotation = -5f
         width = 320f
         heightByAspectRatio(1513.0 / 335.0)
@@ -985,14 +825,20 @@ class EncounterScreen : ScreenCreator() {
         var targetPercent = currentHealth.toFloat() / baseHealth.toFloat()
         var displayedPercent = targetPercent
 
+        val hpRatioDataEntry = FortyFive.soundPlayer.createThemeEntry(ThemeDataPoints.HEALTH_RATIO)
+        hpRatioDataEntry.set(displayedPercent)
+
         gameEvents.watchFor<UpdateUiEvent> {
             val diff = abs(targetPercent - displayedPercent)
             val moveDist = hpBarAnimationSpeed * Gdx.graphics.deltaTime * diff
+            if (moveDist == 0.0) return@watchFor
+            val oldDisplayedPercent = displayedPercent
             when {
                 targetPercent.epsilonEquals(displayedPercent, epsilon = 0.001f) -> displayedPercent = targetPercent
                 targetPercent < displayedPercent -> displayedPercent -= moveDist.toFloat()
                 targetPercent > displayedPercent -> displayedPercent += moveDist.toFloat()
             }
+            if (oldDisplayedPercent != displayedPercent) hpRatioDataEntry.set(displayedPercent)
         }
 
         screen.events.watchFor<Profile.HealthChangedEvent> { event ->
@@ -1056,249 +902,6 @@ class EncounterScreen : ScreenCreator() {
         }
     }
 
-    private fun CustomGroup.shootButton() {
-        var parryPromise: Promise<Boolean>? = null
-        gameEvents.watchFor<GameControllerImpl.Events.ParryStateChange> { event ->
-            parryPromise = event.resolutionPromise
-        }
-        group(backgroundHints = arrayOf("shoot_button_texture", "shoot_button_hover_texture")) {
-            name("shoot_button")
-            joinGroup("shoot-button")
-            val filter = InputManager.FocusFilter(listOf("shoot-button"), screen)
-            touchable = Touchable.enabled
-            focusShortcut(GameInputs.focusShortcutShootButton)
-            x = 370f
-            y = 50f
-            var closed = false
-            val xAnim = propertyAnimation<CustomGroup, Float>(
-                xPositionAbstractProperty(),
-                AnimState("open", 370f),
-                AnimState("hover", 360f),
-                AnimState("closed", 600f),
-                initialState = "open",
-                defaultTime = 100,
-                defaultInterpolation = Interpolation.pow2
-            )
-            xAnim.transition("*", "closed", 400, Interpolation.linear)
-            xAnim.transition("closed", "*", 400, Interpolation.linear)
-            width = 250f
-            height = 250f * (543f / 655f)
-            keyboardFocusable = KeyboardFocusable.LEAF
-            backgroundHandle = "shoot_button_texture"
-            observeInputState(
-                GameInputs.States.focused,
-                {
-                    if (closed) return@observeInputState
-                    backgroundHandle = "shoot_button_hover_texture"
-                    xAnim.state("hover")
-                },
-                {
-                    if (closed) return@observeInputState
-                    backgroundHandle = "shoot_button_texture"
-                    xAnim.state("open")
-                }
-            )
-//            onInput(GameInputs.interact){
-//                gameEvents.fire(GameControllerImpl.Events.ShootButtonPressed)
-//            }
-            gameEvents.watchFor<GameControllerImpl.Events.ParryStateChange> { (inParryMenu) ->
-                if (inParryMenu) {
-                    xAnim.state("closed")
-                    filter.start()
-                    closed = true
-                    touchable = Touchable.disabled
-                } else {
-                    xAnim.state("open")
-                    filter.end()
-                    closed = false
-                    touchable = Touchable.enabled
-                }
-            }
-        }
-
-        group(backgroundHints = arrayOf("pass_button_texture", "pass_button_hover_texture")) {
-            name("pass_button")
-            joinGroup("pass-button")
-            val filter = InputManager.FocusFilter(listOf("pass-button"), screen)
-            filter.start()
-            var closed = true
-            touchable = Touchable.disabled
-            focusShortcut(GameInputs.focusShortcutShootButton)
-            x = 600f
-            y = 50f
-            val xAnim = propertyAnimation<CustomGroup, Float>(
-                xPositionAbstractProperty(),
-                AnimState("open", 370f),
-                AnimState("hover", 360f),
-                AnimState("closed", 600f),
-                initialState = "closed",
-                defaultTime = 100,
-                defaultInterpolation = Interpolation.pow2
-            )
-            xAnim.transition("*", "closed", 400, Interpolation.linear)
-            xAnim.transition("closed", "*", 400, Interpolation.linear)
-            width = 250f
-            height = 250f * (543f / 655f)
-            keyboardFocusable = KeyboardFocusable.LEAF
-            backgroundHandle = "pass_button_texture"
-            xAnim.state(if (closed) "closed" else "open")
-            observeInputState(
-                GameInputs.States.focused,
-                {
-                    if (closed) return@observeInputState
-                    backgroundHandle = "pass_button_hover_texture"
-                    xAnim.state("hover")
-                },
-                {
-                    if (closed) return@observeInputState
-                    backgroundHandle = "pass_button_texture"
-                    xAnim.state(if (closed) "closed" else "open")
-                }
-            )
-            onInput(GameInputs.interact){
-                parryPromise?.let {
-                    if (it.isNotResolved) it.resolve(false)
-                }
-            }
-            gameEvents.watchFor<GameControllerImpl.Events.ParryStateChange> { (inParryMenu) ->
-                if (!inParryMenu) {
-                    xAnim.state("closed")
-                    filter.start()
-                    closed = true
-                    touchable = Touchable.disabled
-                } else {
-                    xAnim.state("open")
-                    filter.end()
-                    closed = false
-                    touchable = Touchable.enabled
-                }
-            }
-        }
-    }
-
-//    private fun CustomGroup.holsterButton() {
-//        var parryPromise: Promise<Boolean>? = null
-//        gameEvents.watchFor<GameControllerImpl.Events.ParryStateChange> { event ->
-//            parryPromise = event.resolutionPromise
-//        }
-//        group(backgroundHints = arrayOf("end_turn_button_texture", "end_turn_button_hover_texture")) {
-//            name("holster_button")
-//            joinGroup("holster-button")
-//            val filter = InputManager.FocusFilter(listOf("holster-button"), screen)
-//            var closed = false
-//            touchable = Touchable.enabled
-//            keyboardFocusable = KeyboardFocusable.LEAF
-//            focusShortcut(GameInputs.focusShortcutHolsterButton)
-//            x = 990f
-//            y = 60f
-//            val xAnim = propertyAnimation<CustomGroup, Float>(
-//                xPositionAbstractProperty(),
-//                AnimState("open", 990f),
-//                AnimState("hover", 1000f),
-//                AnimState("closed", 600f),
-//                initialState = "open",
-//                defaultTime = 100,
-//                defaultInterpolation = Interpolation.pow2
-//            )
-//            xAnim.transition("*", "closed", 400, Interpolation.linear)
-//            xAnim.transition("closed", "*", 400, Interpolation.linear)
-//
-//            width = 250f
-//            height = 250f * (543f / 655f)
-//
-//            onInput(GameInputs.interact) {
-//                gameEvents.fire(GameControllerImpl.Events.HolsterButtonPressed)
-//            }
-//            backgroundHandle = "end_turn_button_texture"
-//            observeInputState(
-//                GameInputs.States.focused,
-//                {
-//                    if (closed) return@observeInputState
-//                    backgroundHandle = "end_turn_button_hover_texture"
-//                    xAnim.state("hover")
-//                },
-//                {
-//                    if (closed) return@observeInputState
-//                    backgroundHandle = "end_turn_button_texture"
-//                    xAnim.state("open")
-//                }
-//            )
-//            gameEvents.watchFor<GameControllerImpl.Events.ParryStateChange> { (inParryMenu) ->
-//                if (inParryMenu) {
-//                    xAnim.state("closed")
-//                    closed = true
-//                    filter.start()
-//                    touchable = Touchable.disabled
-//                } else {
-//                    xAnim.state("open")
-//                    closed = false
-//                    filter.end()
-//                    touchable = Touchable.enabled
-//                }
-//            }
-//        }
-//
-//        group(backgroundHints = arrayOf("parry_button_texture", "parry_button_hover_texture")) {
-//            name("parry_button")
-//            joinGroup("parry-button")
-//            val filter = InputManager.FocusFilter(listOf("parry-button"), screen)
-//            filter.start()
-//            var closed = true
-//            keyboardFocusable = KeyboardFocusable.LEAF
-//            touchable = Touchable.disabled
-//            focusShortcut(GameInputs.focusShortcutHolsterButton)
-//            x = 990f
-//            y = 60f
-//            val xAnim = propertyAnimation<CustomGroup, Float>(
-//                xPositionAbstractProperty(),
-//                AnimState("open", 980f),
-//                AnimState("hover", 990f),
-//                AnimState("closed", 600f),
-//                initialState = "closed",
-//                defaultTime = 100,
-//                defaultInterpolation = Interpolation.pow2
-//            )
-//            xAnim.transition("*", "closed", 400, Interpolation.linear)
-//            xAnim.transition("closed", "*", 400, Interpolation.linear)
-//            width = 250f
-//            height = 250f * (543f / 655f)
-//
-//            onInput(GameInputs.interact) {
-//                parryPromise?.let {
-//                    if (it.isNotResolved) it.resolve(true)
-//                }
-//            }
-//            backgroundHandle = "parry_button_texture"
-//            xAnim.state(if (closed) "closed" else "open")
-//            observeInputState(
-//                GameInputs.States.focused,
-//                {
-//                    if (closed) return@observeInputState
-//                    backgroundHandle = "parry_button_hover_texture"
-//                    xAnim.state("hover")
-//                },
-//                {
-//                    if (closed) return@observeInputState
-//                    backgroundHandle = "parry_button_texture"
-//                    xAnim.state("open")
-//                }
-//            )
-//            gameEvents.watchFor<GameControllerImpl.Events.ParryStateChange> { (inParryMenu) ->
-//                if (!inParryMenu) {
-//                    xAnim.state("closed")
-//                    filter.start()
-//                    closed = true
-//                    touchable = Touchable.disabled
-//                } else {
-//                    xAnim.state("open")
-//                    filter.end()
-//                    closed = false
-//                    touchable = Touchable.enabled
-//                }
-//            }
-//        }
-//    }
-
     private fun CustomGroup.winPopup() {
 
         val winPopupGroup = "encounter-screen-win-popup"
@@ -1348,7 +951,7 @@ class EncounterScreen : ScreenCreator() {
                         name("overkill_cash_symbol")
                         width = 40f
                         height = 30f
-                        backgroundHandle = "cash_symbol"
+                        backgroundHandle = "cash_icon"
                         marginLeft = 10f
                         marginRight = 10f
                     }
@@ -1388,6 +991,29 @@ class EncounterScreen : ScreenCreator() {
 
                     label("red wing", "You get a card", Colors.FortyWhite, 32)
                 }
+
+                box {
+                    relativeWidth(62f)
+                    flexDirection = FlexDirection.ROW
+                    verticalAlign = CustomAlign.CENTER
+                    height = 70f
+                    backgroundHandle = "win_popup_item_card"
+                    marginTop = 10f
+
+                    val talismanImg = image {
+                        width = 60f
+                        height = 60f
+                        marginLeft = 10f
+                        marginRight = 10f
+                    }
+
+                    gameEvents.watchFor<GameControllerImpl.Events.ShowPlayerWonPopup> { (_, _, talisman) ->
+                        isVisible = talisman != null
+                        talismanImg.backgroundHandle = talisman?.iconHandle
+                    }
+
+                    label("red wing", "You get a talisman", Colors.FortyWhite, 32)
+                }
             }
 
             box(backgroundHints = arrayOf("common_button_default", "common_button_hover")) {
@@ -1413,7 +1039,7 @@ class EncounterScreen : ScreenCreator() {
                     modal.finished()
                     continuePromise?.resolve(Unit)
                     FortyFive.soundPlayer.situation("money_earned", screen)
-                    val navBarSymbol = screen.namedActorOrError("cash_symbol")
+                    val navBarSymbol = screen.namedActorOrError("navbar_cash")
                     val winPopupSymbol = screen.namedActorOrError("overkill_cash_symbol")
                     val renderPipeline = FortyFive.currentRenderPipeline!!
                     val moneyAnim = GraphicsConfig.cashOrbAnimation(
@@ -1630,12 +1256,32 @@ class EncounterScreen : ScreenCreator() {
     }
 
     private fun setupEnemies(event: GameControllerImpl.Events.SetupEnemies) {
-        var x = 10f
-        var y = 160f
-        event.enemies.forEach { enemy ->
-            val neededWidth = createEnemy(x, y, enemy, event.controller)
-            x += neededWidth
-            y -= 30f
+        val enemies = event.enemies
+        val indexOff = when (enemies.size) {
+            1 -> 1
+            2 -> 1
+            3 -> 0
+            else -> unreachable()
+        }
+        enemies.forEachIndexed { index, enemy ->
+            val (coords, bgScale) = bgScreenController.enemyCoordsForChosenBackground()[index + indexOff]
+            val enemyActor = EnemyActorFactory.createEnemyActor(enemy, event.controller)
+            val enemyImageActor = enemyActor.createActor(
+                enemyParent, this@EncounterScreen, coords, bgScale, this@EncounterScreen, { actionIndicator(it) }
+            )
+            with(enemyParent) {
+                val overlay = EnemyOverlayActor(screen)
+                actor(overlay)
+                overlay.touchable = Touchable.disabled
+                overlay.onUpdate {
+                    val (aX, aY) = enemyImageActor.localToAscendantCoordinates(enemyParent, Vector2())
+                    overlay.x = aX
+                    overlay.y = aY
+                    overlay.width = enemyImageActor.width
+                    overlay.height = enemyImageActor.height
+                }
+                enemy.setOverlay(overlay)
+            }
         }
     }
 
@@ -1657,4 +1303,9 @@ class EncounterScreen : ScreenCreator() {
     }
 
     data class UpdateUiEvent(val controller: GameController)
+}
+
+interface EncounterScreenOffsetProvider {
+    val bgOffX: Float
+    val bgOffY: Float
 }

@@ -14,9 +14,12 @@ import com.badlogic.gdx.scenes.scene2d.ui.*
 import com.badlogic.gdx.scenes.scene2d.utils.Drawable
 import com.badlogic.gdx.scenes.scene2d.utils.Layout
 import com.badlogic.gdx.scenes.scene2d.utils.TransformDrawable
+import com.microwavestudios.fortyfive.FortyFive
 import com.microwavestudios.fortyfive.keyInput.InputActor
 import com.microwavestudios.fortyfive.keyInput.InputActorImpl
 import com.microwavestudios.fortyfive.keyInput.KeyboardFocusable
+import com.microwavestudios.fortyfive.rendering.BetterShader
+import com.microwavestudios.fortyfive.resources.ResourceBorrower
 import com.microwavestudios.fortyfive.resources.ResourceHandle
 import com.microwavestudios.fortyfive.screen.DropShadow
 import com.microwavestudios.fortyfive.screen.DropShadowActor
@@ -193,7 +196,7 @@ open class CustomImageActor(
     override val screen: RenderableScreen,
     private val backgroundHints: Array<ResourceHandle> = arrayOf(),
 ) : Image(), Maskable, ZIndexActor, DisableActor, OnLayoutActor, AnimatedActor,
-    OffSettable, InputActor by InputActorImpl(), DropShadowActor,
+    OffSettable, InputActor by InputActorImpl(), DropShadowActor, BackgroundActor,
     KotlinStyledActor, DebugActor by DebugActorImpl() {
 
     override var fixedZIndex: Int = 0
@@ -222,25 +225,10 @@ open class CustomImageActor(
     override var logicalOffsetY: Float = 0F
 
     private val backgroundHandleObserver = SubscribeableObserver(drawableHandle)
-    var backgroundHandle: ResourceHandle? by backgroundHandleObserver
+    override var backgroundHandle: ResourceHandle? by backgroundHandleObserver
 
     val loadedDrawableResourceGetter = automaticResourceGetter<Drawable>(backgroundHandleObserver, screen.lifetime, backgroundHints)
     val loadedDrawable: Drawable? by loadedDrawableResourceGetter
-
-    /**
-     * if set to true, the preferred-, min-, and max-dimension functions will return the dimensions with the scaling
-     * already applied
-     */
-    var reportDimensionsWithScaling: Boolean = false
-        set(value) {
-            field = value
-            invalidateHierarchy()
-        }
-
-    /**
-     * if set to true, the scale of the image will be ignored when drawing
-     */
-    var ignoreScalingWhenDrawing: Boolean = false
 
     private val onLayout: MutableList<() -> Unit> = mutableListOf()
 
@@ -276,20 +264,14 @@ open class CustomImageActor(
         validate()
         x += drawOffsetX
         y += drawOffsetY
-        val width = if (ignoreScalingWhenDrawing) width else width * scaleX
-        val height = if (ignoreScalingWhenDrawing) height else height * scaleY
 
         if (mask == null) {
             val c = batch.color.cpy()
             batch.setColor(c.r, c.g, c.b, parentAlpha * alpha)
-            if (rotation != 0f) {
-                val drawable = drawable
-                if (drawable !is TransformDrawable) throw RuntimeException(
-                    "attempted to rotate an image, but the " +
-                            "drawable does not implement TransformDrawable"
-                )
+            val drawable = drawable
+            if (drawable is TransformDrawable) {
                 dropShadow?.doDropShadow(batch, screen, drawable, this, 1f, 1f, rotation)
-                drawable.draw(batch, x, y, width / 2, height / 2, width, height, 1f, 1f, rotation)
+                drawable.draw(batch, x, y, width / 2, height / 2, width, height, scaleX, scaleY, rotation)
             } else {
                 dropShadow?.doDropShadow(batch, screen, drawable, this)
                 drawable.draw(batch, x, y, width, height)
@@ -456,7 +438,7 @@ open class CustomVerticalGroup(
 open class CustomGroup(
     override val screen: RenderableScreen,
     private val backgroundHints: Array<ResourceHandle> = arrayOf()
-) : WidgetGroup(), ZIndexGroup, ZIndexActor, OffSettable, OnLayoutActor, KotlinStyledActor,
+) : WidgetGroup(), ZIndexGroup, ZIndexActor, OffSettable, OnLayoutActor, KotlinStyledActor, BackgroundActor,
     DropShadowActor, AnimatedActor, InputActor by InputActorImpl(), DebugActor by DebugActorImpl() {
 
     override val animationsNeedingUpdate: MutableList<AnimatedActor.NeedsUpdate> = mutableListOf()
@@ -491,7 +473,7 @@ open class CustomGroup(
     private val onLayout: MutableList<() -> Unit> = mutableListOf()
 
     private val backgroundHandleObserver = SubscribeableObserver<String?>(null)
-    var backgroundHandle: ResourceHandle? by backgroundHandleObserver
+    override var backgroundHandle: ResourceHandle? by backgroundHandleObserver
     protected val background: Drawable? by automaticResourceGetter<Drawable>(backgroundHandleObserver, screen.lifetime, backgroundHints)
     override var dropShadow: DropShadow? = null
 

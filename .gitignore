@@ -15,11 +15,12 @@ assets/maps/areas/*
 assets/drop_shadows/*
 assets/plugins/*
 assets/profiles/*
+assets/test_logs
 /onj/build
 assets/error_logs/*
 website/out/*
 website/assets/*
-.kotlin/*
+.kotlin
 
 ## Java
 

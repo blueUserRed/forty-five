@@ -1,6 +1,9 @@
 package com.microwavestudios.fortyfive.game.widgets
 
+import com.badlogic.gdx.math.Interpolation
+import com.badlogic.gdx.math.Vector2
 import com.badlogic.gdx.scenes.scene2d.Touchable
+import com.badlogic.gdx.scenes.scene2d.actions.ScaleToAction
 import com.badlogic.gdx.utils.Align
 import com.microwavestudios.fortyfive.game.StatusEffect
 import com.microwavestudios.fortyfive.game.card.DetailDescriptionHandler
@@ -11,6 +14,8 @@ import com.microwavestudios.fortyfive.keyInput.KeyboardFocusable
 import com.microwavestudios.fortyfive.screen.actors.CustomAlign
 import com.microwavestudios.fortyfive.screen.actors.CustomBox
 import com.microwavestudios.fortyfive.screen.actors.CustomGroup
+import com.microwavestudios.fortyfive.screen.actors.CustomMoveByAction
+import com.microwavestudios.fortyfive.screen.actors.DrawOffsetToAction
 import com.microwavestudios.fortyfive.screen.actors.FlexDirection
 import com.microwavestudios.fortyfive.screen.actors.NewLabel
 import com.microwavestudios.fortyfive.screen.commonComponents.DetailWidget
@@ -18,6 +23,8 @@ import com.microwavestudios.fortyfive.screen.screenBuilder.ScreenCreator
 import com.microwavestudios.fortyfive.screen.screens.EncounterScreen
 import com.microwavestudios.fortyfive.utils.Colors
 import com.microwavestudios.fortyfive.utils.EventPipeline
+import com.microwavestudios.fortyfive.utils.Promise
+import com.microwavestudios.fortyfive.utils.Timeline
 import kotlin.math.roundToInt
 
 object StatusEffectBarCreator {
@@ -61,6 +68,7 @@ object StatusEffectBarCreator {
             val box = with(creator) { newBox {
                 flexDirection = FlexDirection.COLUMN
                 horizontalAlign = CustomAlign.CENTER
+                originCenter()
                 image {
                     relativeHeight(50f)
                     widthByAspectRatio(1.0)
@@ -93,6 +101,38 @@ object StatusEffectBarCreator {
             val (_, box, _) = statusEffects.find { it.first === statusEffect } ?: return@onStatusEffectRemoved
             group.removeActor(box)
         }
+
+        target.onStatusEffectAnim { (statusEffect, moveBy, scale, time) -> Timeline.later {
+            val (_, box, _) = statusEffects.find { it.first === statusEffect } ?: return@later
+            val moveAction = DrawOffsetToAction(
+                box,
+                Interpolation.pow2Out,
+                moveBy.x, moveBy.y,
+                duration = time
+            )
+            val scaleToAction = ScaleToAction()
+            scaleToAction.setScale(scale)
+            scaleToAction.interpolation = Interpolation.pow2Out
+            scaleToAction.duration = (time.toFloat() / 1000)
+            box.addAction(moveAction)
+            box.addAction(scaleToAction)
+            delayUntil { moveAction.isComplete }
+            val moveBackAction = DrawOffsetToAction(
+                box,
+                Interpolation.pow2Out,
+                0f, 0f,
+                duration = time
+            )
+            val scaleBackAction = ScaleToAction()
+            scaleBackAction.setScale(1f)
+            scaleBackAction.interpolation = Interpolation.pow2Out
+            scaleBackAction.duration = (time.toFloat() / 1000)
+            action {
+                box.addAction(moveBackAction)
+                box.addAction(scaleBackAction)
+            }
+            delayUntil { moveBackAction.isComplete }
+        } }
 
         target.onUpdate {
             statusEffects.forEach { (statusEffect, _, label) ->
@@ -130,6 +170,9 @@ object StatusEffectBarCreator {
 
         abstract fun onUpdate(callback: () -> Unit)
 
+        abstract fun onStatusEffectAnim(
+            callback: (AnimateStatusEffectEvent) -> Timeline
+        )
 
         class EnemyTarget(
             val enemy: Enemy,
@@ -152,6 +195,15 @@ object StatusEffectBarCreator {
                 gameEvents.watchFor<EncounterScreen.UpdateUiEvent> { callback() }
             }
 
+            override fun onStatusEffectAnim(
+                callback: (AnimateStatusEffectEvent) -> Timeline
+            ) {
+                enemy.enemyEvents.watchFor<AnimateStatusEffectEvent> { event ->
+                    val timeline = callback(event)
+                    event.timeline.resolve(timeline)
+                }
+            }
+
         }
 
         class PlayerTarget(val gameEvents: EventPipeline) : StatusEffectBarTarget() {
@@ -172,11 +224,28 @@ object StatusEffectBarCreator {
                 gameEvents.watchFor<EncounterScreen.UpdateUiEvent> { callback() }
             }
 
+            override fun onStatusEffectAnim(
+                callback: (AnimateStatusEffectEvent) -> Timeline
+            ) {
+                gameEvents.watchFor<AnimateStatusEffectEvent> { event ->
+                    val timeline = callback(event)
+                    event.timeline.resolve(timeline)
+                }
+            }
+
         }
     }
 
     private const val statusEffectHeight = 80f
     private const val statusEffectWidth = 40f
     private val scales = arrayOf(1f, 0.9f, 0.8f, 0.7f, 0.6f, 0.5f, 0.4f)
+
+    data class AnimateStatusEffectEvent(
+        val statusEffect: StatusEffect,
+        val moveBy: Vector2,
+        val scale: Float,
+        val time: Int,
+        val timeline: Promise<Timeline> = Promise()
+    )
 
 }

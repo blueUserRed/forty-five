@@ -130,12 +130,19 @@ abstract class DebugMenuPage(val name: String) {
         val key: Int,
         var set: Boolean
     ) {
+        private val listeners: MutableList<(Boolean) -> Unit> = mutableListOf()
+
         override fun toString(): String = "[${if (set) "x" else " "}] $name <${Keys.toString(key)}>"
 
         operator fun getValue(thisRef: Any?, property: KProperty<*>): Boolean = set
 
         operator fun setValue(thisRef: Any?, property: KProperty<*>, value: Boolean) {
             set = value
+            listeners.forEach { it(value) }
+        }
+
+        fun addChangeListener(listener: (Boolean) -> Unit) {
+            listeners.add(listener)
         }
     }
 
@@ -155,6 +162,8 @@ class ScreenDebugMenuPage : DebugMenuPage("Screen/Input") {
 
     val makeLaggy = debugSwitch("make laggy", Keys.L, false)
 
+    val rootCoordsPrinter = debugSwitch("print root coords onclick", Keys.P, false)
+
     override fun getText(screen: RenderableScreen): String = """
         focused with keyboard: ${
             screen.inputManager.keyboardFocused?.actor?.let {
@@ -172,6 +181,7 @@ class ScreenDebugMenuPage : DebugMenuPage("Screen/Input") {
             }
         }
         
+        $rootCoordsPrinter
         $makeLaggy
     """.trimIndent()
 }
@@ -293,6 +303,12 @@ class EncounterDebugMenuPage : DebugMenuPage("Encounter") {
         controller.appendMainTimeline(controller.drawCardsTimeline(2))
     }
 
+    val take2Dmg = debugButton("take 2 damage", Keys.NUM_5) {
+        val screen = FortyFive.currentScreen ?: return@debugButton
+        val controller = screen.screenControllers.findInstance<GameController>() ?: return@debugButton
+        controller.appendMainTimeline(controller.damagePlayerTimeline(2))
+    }
+
     override fun getText(screen: RenderableScreen): String {
         val controller = screen.findController<GameControllerImpl>()!!
         val encounter = controller.encounterContext.encounter
@@ -307,6 +323,7 @@ class EncounterDebugMenuPage : DebugMenuPage("Encounter") {
             $drawCards
             $defeatEnemies
             $die
+            $take2Dmg
         """.trimIndent()
     }
 

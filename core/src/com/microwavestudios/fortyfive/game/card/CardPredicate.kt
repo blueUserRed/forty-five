@@ -23,6 +23,8 @@ fun interface CardPredicate {
 
         fun rotationCount(count: Int) = CardPredicate { card, _, _ -> card.rotationCounter == count }
 
+        fun isMarked() = CardPredicate { card, _, _ -> card.isMarked }
+
         fun inHomeSlot() = CardPredicate { card, controller, _ ->
             val slotNum = controller
                 .revolver

@@ -1,4 +1,3 @@
-///schema=onjschemas/assets.onjschema
 import "imports/colors.onj" as color;
 
 use Common;
@@ -103,100 +102,80 @@ var defaultDropShadowConfig = {
 
 textures: [
     {
-        name: "revolver_slot_texture",
-        file: "blobs/game_screen/revolver_slot.png"
-    },
-    {
-        name: "revolver_drum",
-        file: "blobs/game_screen/revolver_drum.png"
-    },
-    {
         name: "reserves_orb",
-        file: "blobs/game_screen/reserves_orb.png"
+        file: "blobs/encounter_screen/reserves_orb.png"
     },
     {
         name: "card_orb",
-        file: "blobs/game_screen/card_orb.png"
-    },
-    {
-        name: "normal_bullet",
-        file: "blobs/game_screen/normal_bullet.png"
-    },
-    {
-        name: "end_turn_button_texture",
-        file: "blobs/game_screen/end_turn.png"
-    },
-    {
-        name: "end_turn_button_hover_texture",
-        file: "blobs/game_screen/end_turn_hover.png"
-    },
-    {
-        name: "shoot_button_texture",
-        file: "blobs/game_screen/shoot.png"
-    },
-    {
-        name: "shoot_button_hover_texture",
-        file: "blobs/game_screen/shoot_hover.png"
-    },
-    {
-        name: "parry_button_texture",
-        file: "blobs/game_screen/parry.png"
-    },
-    {
-        name: "parry_button_hover_texture",
-        file: "blobs/game_screen/parry_hover.png"
-    },
-    {
-        name: "pass_button_texture",
-        file: "blobs/game_screen/pass.png"
-    },
-    {
-        name: "pass_button_hover_texture",
-        file: "blobs/game_screen/pass_hover.png"
+        file: "blobs/encounter_screen/card_orb.png"
     },
     {
         name: "enemy_turn_banner",
-        file: "blobs/game_screen/enemy_turn_banner.png"
+        file: "blobs/encounter_screen/enemy_turn_banner.png"
     },
     {
         name: "player_turn_banner",
-        file: "blobs/game_screen/player_turn_banner.png"
+        file: "blobs/encounter_screen/player_turn_banner.png"
     },
     {
         name: "enemy_gravestone",
-        file: "blobs/game_screen/enemy_gravestone.png"
+        file: "blobs/encounter_screen/enemy_gravestone.png"
     },
     {
         name: "hit_overlay",
-        file: "blobs/game_screen/hit_overlay.png"
+        file: "blobs/encounter_screen/hit_overlay.png"
     },
     {
         name: "afterlife_arrow_left",
-        file: "blobs/game_screen/afterlife/afterlife_arrow_left.png"
+        file: "blobs/encounter_screen/afterlife/afterlife_arrow_left.png"
     },
     {
         name: "afterlife_arrow_right",
-        file: "blobs/game_screen/afterlife/afterlife_arrow_right.png"
+        file: "blobs/encounter_screen/afterlife/afterlife_arrow_right.png"
     },
     {
         name: "afterlife_background",
-        file: "blobs/game_screen/afterlife/afterlife_background.png"
+        file: "blobs/encounter_screen/afterlife/afterlife_background.png"
     },
     {
         name: "afterlife_bullet_affected",
-        file: "blobs/game_screen/afterlife/afterlife_bullet_affected.png"
+        file: "blobs/encounter_screen/afterlife/afterlife_bullet_affected.png"
     },
     {
         name: "afterlife_card_slot",
-        file: "blobs/game_screen/afterlife/afterlife_card_slot.png"
+        file: "blobs/encounter_screen/afterlife/afterlife_card_slot.png"
     },
     {
         name: "afterlife_icon",
-        file: "blobs/game_screen/afterlife/afterlife_icon.png"
+        file: "blobs/encounter_screen/afterlife/afterlife_icon.png"
     },
     {
         name: "shield_icon",
         file: "blobs/icons/shield.png",
+    },
+    {
+        name: "cash_icon",
+        file: "blobs/icons/cash.png",
+    },
+    {
+        name: "map_icon",
+        file: "blobs/icons/map.png",
+    },
+    {
+        name: "map_icon_hover",
+        file: "blobs/icons/map_hover.png",
+    },
+    {
+        name: "map_icon_active",
+        file: "blobs/icons/map_active.png",
+    },
+    {
+        name: "settings_icon",
+        file: "blobs/icons/settings.png",
+    },
+    {
+        name: "health_icon",
+        file: "blobs/icons/health.png",
     },
     {
         name: "poison_icon",
@@ -240,7 +219,23 @@ textures: [
     },
     {
         name: "deterring_aura_icon",
-        file: "blobs/icons/status_effects/ominous.png",
+        file: "blobs/icons/status_effects/deterring_aura.png",
+    },
+    {
+        name: "hawkeye_icon",
+        file: "blobs/icons/status_effects/hawkeye.png",
+    },
+    {
+        name: "ethereal_icon",
+        file: "blobs/icons/status_effects/ethereal.png",
+    },
+    {
+        name: "defiant_icon",
+        file: "blobs/icons/status_effects/defiant.png",
+    },
+    {
+        name: "fatigue_icon",
+        file: "blobs/icons/status_effects/fatigue.png",
     },
     {
         name: "damage_icon",
@@ -291,44 +286,128 @@ textures: [
         file: "blobs/icons/enemy_actions/scaling_damage_witch.png",
     },
     {
+        name: "target_marked_icon",
+        file: "blobs/icons/enemy_actions/target_marked.png",
+    },
+    {
+        name: "target_eliminated_icon",
+        file: "blobs/icons/enemy_actions/target_eliminated.png",
+    },
+    {
+        name: "moon_blessing_icon",
+        file: "blobs/icons/enemy_actions/moon_blessing.png",
+    },
+    {
         name: "deck_icon",
         file: "blobs/icons/deck.png",
     },
     {
-        name: "player_bar",
-        file: "blobs/game_screen/player_bar.png"
+        name: "field_rations_talisman_icon",
+        file: "blobs/icons/talismans/field_rations.png",
     },
     {
-        name: "encounter_modifier_background",
-        file: "blobs/game_screen/encounter_modifier_background.png"
+        name: "gold_nugget_talisman_icon",
+        file: "blobs/icons/talismans/gold_nugget.png",
+    },
+    {
+        name: "overstock_talisman_icon",
+        file: "blobs/icons/talismans/overstock.png",
+    },
+    {
+        name: "sleeping_bag_talisman_icon",
+        file: "blobs/icons/talismans/sleeping_bag.png",
+    },
+    {
+        name: "talisman_bullet_talisman_icon",
+        file: "blobs/icons/talismans/talisman_bullet.png",
+    },
+    {
+        name: "lasso_talisman_icon",
+        file: "blobs/icons/talismans/lasso.png",
+    },
+    {
+        name: "encounter_modifier_frost_icon",
+        file: "blobs/icons/encounter_modifier/frost.png"
+    },
+    {
+        name: "encounter_modifier_rain_icon",
+        file: "blobs/icons/encounter_modifier/rain.png"
+    },
+    {
+        name: "encounter_modifier_moist_icon",
+        file: "blobs/icons/encounter_modifier/moist.png"
+    },
+    {
+        name: "encounter_modifier_steel_nerves_icon",
+        file: "blobs/icons/encounter_modifier/steel_nerves.png"
+    },
+    {
+        name: "encounter_modifier_bewitched_mist_icon",
+        file: "blobs/icons/encounter_modifier/bewitched_mist.png"
+    },
+    {
+        name: "encounter_modifier_offer_you_cant_refuse_icon",
+        file: "blobs/icons/encounter_modifier/offer_you_cant_refuse.png"
+    },
+    {
+        name: "encounter_modifier_sacrifice_icon",
+        file: "blobs/icons/encounter_modifier/sacrifice.png"
+    },
+    {
+        name: "encounter_modifier_bullet_skipping_icon",
+        file: "blobs/icons/encounter_modifier/bullet_skipping.png"
+    },
+    {
+        name: "encounter_modifier_confused_icon",
+        file: "blobs/icons/encounter_modifier/confused.png"
+    },
+    {
+        name: "encounter_modifier_fog_icon",
+        file: "blobs/icons/encounter_modifier/fog.png"
+    },
+    {
+        name: "encounter_modifier_money_for_nothing_icon",
+        file: "blobs/icons/encounter_modifier/money_for_nothing.png"
+    },
+    {
+        name: "encounter_modifier_drunk_icon",
+        file: "blobs/icons/encounter_modifier/drunk.png"
+    },
+    {
+        name: "encounter_modifier_sneak_attack_icon",
+        file: "blobs/icons/encounter_modifier/sneak_attack.png"
+    },
+    {
+        name: "encounter_modifier_unique_icon",
+        file: "blobs/icons/encounter_modifier/unique.png"
+    },
+    {
+        name: "encounter_modifier_draft_icon",
+        file: "blobs/icons/encounter_modifier/draft.png"
+    },
+    {
+        name: "player_bar",
+        file: "blobs/encounter_screen/player_bar.png"
     },
     {
         name: "under_deck_background",
-        file: "blobs/game_screen/under_deck_background.png"
-    },
-    {
-        name: "game_screen_player",
-        file: "blobs/game_screen/player.png"
+        file: "blobs/encounter_screen/under_deck_background.png"
     },
     {
         name: "win_popup_background",
-        file: "blobs/game_screen/win_popup/background.png"
+        file: "blobs/encounter_screen/win_popup/background.png"
     },
     {
         name: "win_popup_spacer",
-        file: "blobs/game_screen/win_popup/spacer.png"
+        file: "blobs/encounter_screen/win_popup/spacer.png"
     },
     {
         name: "win_popup_item_cash",
-        file: "blobs/game_screen/win_popup/item_cash.png"
+        file: "blobs/encounter_screen/win_popup/item_cash.png"
     },
     {
         name: "win_popup_item_card",
-        file: "blobs/game_screen/win_popup/item_card.png"
-    },
-    {
-        name: "status_effect_background",
-        file: "blobs/game_screen/status_effect_background.png"
+        file: "blobs/encounter_screen/win_popup/item_card.png"
     },
     {
         name: "encounter_player",
@@ -400,6 +479,18 @@ textures: [
         file: "blobs/encounter_screen/parry.png"
     },
     {
+        name: "encounter_enemy_shadow",
+        file: "blobs/encounter_screen/enemy_shadow.png"
+    },
+    {
+        name: "wood_box",
+        file: "blobs/encounter_screen/wood_box.png"
+    },
+    {
+        name: "encounter_talisman_arrow",
+        file: "blobs/encounter_screen/talisman_arrow.png"
+    },
+    {
         name: "background_wasteland1",
         file: "blobs/backgrounds/wasteland/wasteland1.png"
     },
@@ -410,6 +501,14 @@ textures: [
     {
         name: "background_wasteland3",
         file: "blobs/backgrounds/wasteland/wasteland3.png"
+    },
+    {
+        name: "background_wasteland4",
+        file: "blobs/backgrounds/wasteland/wasteland4.png"
+    },
+    {
+        name: "background_wasteland5",
+        file: "blobs/backgrounds/wasteland/wasteland5.png"
     },
     {
         name: "background_bewitched_forest",
@@ -548,14 +647,6 @@ textures: [
     {
         name: "map_detail_encounter_button_disabled",
         file: "blobs/map/detail/encounter_button_disabled.png",
-    },
-    {
-        name: "nav_bar_background",
-        file: "blobs/ui_elements/statusbar/background_old.png"
-    },
-    {
-        name: "cash_symbol",
-        file: "blobs/ui_elements/statusbar/cash_symbol.png"
     },
     {
         name: "map_decoration_grass",
@@ -703,22 +794,6 @@ textures: [
     {
         name: "ice_texture",
         file: "blobs/shader_textures/ice.jpg"
-    },
-    {
-        name: "statusbar_background",
-        file: "blobs/ui_elements/statusbar/statusbar_background.png"
-    },
-    {
-        name: "statusbar_background_left",
-        file: "blobs/ui_elements/statusbar/statusbar_background_left.png"
-    },
-    {
-        name: "statusbar_option",
-        file: "blobs/ui_elements/statusbar/option.png"
-    },
-    {
-        name: "statusbar_lives",
-        file: "blobs/ui_elements/statusbar/statusbar_lives.png"
     },
     {
         name: "backpack_1",
@@ -881,19 +956,15 @@ textures: [
     },
     {
         name: "enemy_status_bar_main_bar",
-        file: "blobs/game_screen/status_bar/main_bar.png",
+        file: "blobs/encounter_screen/status_bar/main_bar.png",
     },
     {
         name: "enemy_status_bar_hp_label",
-        file: "blobs/game_screen/status_bar/hp_label.png",
+        file: "blobs/encounter_screen/status_bar/hp_label.png",
     },
     {
         name: "enemy_status_bar_shield_overlay",
-        file: "blobs/game_screen/status_bar/shield_overlay.png",
-    },
-    {
-        name: "enemy_status_bar_effect_box",
-        file: "blobs/game_screen/status_bar/effect_box.png",
+        file: "blobs/encounter_screen/status_bar/shield_overlay.png",
     },
     {
         name: "enemy_pyro",
@@ -920,28 +991,8 @@ textures: [
         file: "blobs/enemies/scarecrow/scarecrow.png"
     },
     {
-        name: "encounter_modifier_frost",
-        file: "blobs/encounter_modifier/frost.png"
-    },
-    {
-        name: "encounter_modifier_rain",
-        file: "blobs/encounter_modifier/rain.png"
-    },
-    {
-        name: "encounter_modifier_moist",
-        file: "blobs/encounter_modifier/moist.png"
-    },
-    {
-        name: "encounter_modifier_steel_nerves",
-        file: "blobs/encounter_modifier/steel_nerves.png"
-    },
-    {
-        name: "encounter_modifier_bewitched_mist",
-        file: "blobs/encounter_modifier/bewitched_mist.png"
-    },
-    {
-        name: "encounter_modifier_lookalike",
-        file: "blobs/encounter_modifier/lookalike.png"
+        name: "enemy_moon_spirit",
+        file: "blobs/enemies/moon_spirit/moon_spirit.png"
     },
     {
         name: "common_button_default",
@@ -992,6 +1043,10 @@ textures: [
     {
         name: "microwave_studios_logo",
         file: "blobs/microwave_studios.png",
+    },
+    {
+        name: "crested_fox_logo",
+        file: "blobs/crested_fox.png",
     },
     {
         name: "logo_red",
@@ -1196,15 +1251,7 @@ textures: [
     },
     {
         name: "shield_icon_large",
-        file: "blobs/game_screen/shield_large.png",
-    },
-    {
-        name: "wood_box",
-        file: "blobs/game_screen/wood_box.png",
-    },
-    {
-        name: "reserves_texture",
-        file: "blobs/game_screen/reserves.png",
+        file: "blobs/encounter_screen/shield_large.png",
     },
     {
         name: "card_symbol_text_a_equals",
@@ -1261,6 +1308,10 @@ textures: [
     {
         name: "particle_rain",
         file: "blobs/particles/rain2.png",
+    },
+    {
+        name: "navbar_bg",
+        file: "blobs/ui_elements/navbar/navbar_bg.png",
     },
 ],
 
@@ -1347,6 +1398,18 @@ shaders: [
         }
     },
     {
+        name: "fog_shader",
+        file: "shaders/fog.glsl",
+        constantArgs: {
+        }
+    },
+    {
+        name: "drunk_shader",
+        file: "shaders/drunk.glsl",
+        constantArgs: {
+        }
+    },
+    {
         name: "slider_shader",
         file: "shaders/slider.glsl",
         constantArgs: {
@@ -1381,19 +1444,17 @@ shaders: [
         }
     },
     {
-        name: "heal_shader",
-        file: "shaders/heal.glsl",
-        constantArgs: {
-        }
-    },
-    {
         name: "text_shader",
         file: "shaders/text.glsl",
         constantArgs: {}
-    }
-],
-
-animations: [
+    },
+    {
+        name: "enemy_heal_shader",
+        file: "shaders/enemy_heal.glsl",
+        constantArgs: {
+            timeOffset: 0.2
+        }
+    },
 ],
 
 colorTextures: [
@@ -1442,6 +1503,10 @@ colorTextures: [
         color: color("1a1716")
     },
     {
+        name: "brighter_black_texture",
+        color: color("06090C")
+    },
+    {
         name: "lighter_brown_grey_texture",
         color: color("2D2826")
     }
@@ -1477,7 +1542,7 @@ ninepatches: [
     },
     {
         name: "afterlife_scrollbar",
-        file: "blobs/game_screen/afterlife/scrollbar.png",
+        file: "blobs/encounter_screen/afterlife/scrollbar.png",
         top: 10,
         bottom: 10,
         left: 10,
@@ -1486,16 +1551,13 @@ ninepatches: [
     },
     {
         name: "afterlife_scrollbar_background",
-        file: "blobs/game_screen/afterlife/scrollbar_background.png",
+        file: "blobs/encounter_screen/afterlife/scrollbar_background.png",
         top: 10,
         bottom: 10,
         left: 10,
         right: 10,
         scale: 0.5
     },
-],
-
-particles: [
 ],
 
 frameAnimations: [
@@ -1531,7 +1593,7 @@ frameAnimations: [
     },
 ],
 
-sounds: [
+soundFiles: [
     {
         name: "revolver_shot_sound",
         file: "blobs/sounds/revolver_shot.wav"
@@ -1608,26 +1670,53 @@ sounds: [
         name: "metal_on_metal_sound",
         file: "blobs/sounds/metal_on_metal.wav"
     },
-],
-
-music: [
+    //////////////////////
+    // Long Audios
+    //////////////////////
     {
         name: "main_theme",
         file: "blobs/music/main_theme.wav"
     },
     {
-        name: "map_theme",
-        file: "blobs/music/map_theme.wav"
+        name: "map_theme_bass",
+        file: "blobs/music/map_theme/bass.wav"
     },
     {
-        name: "encounter_theme",
-        file: "blobs/music/encounter_theme.wav"
+        name: "map_theme_guitar",
+        file: "blobs/music/map_theme/guitar.wav"
+    },
+    {
+        name: "map_theme_harmonica",
+        file: "blobs/music/map_theme/harmonica.wav"
+    },
+    {
+        name: "quick_draw_theme_main",
+        file: "blobs/music/encounter_theme/quick_draw/main.wav"
+    },
+    {
+        name: "quick_draw_theme_low_hp",
+        file: "blobs/music/encounter_theme/quick_draw/low_hp.wav"
+    },
+    {
+        name: "quick_draw_theme_pause",
+        file: "blobs/music/encounter_theme/quick_draw/pause.wav"
+    },
+    {
+        name: "saloon_fight_theme_main",
+        file: "blobs/music/encounter_theme/saloon_fight/main.wav"
+    },
+    {
+        name: "saloon_fight_theme_low_hp",
+        file: "blobs/music/encounter_theme/saloon_fight/low_hp.wav"
+    },
+    {
+        name: "saloon_fight_theme_pause",
+        file: "blobs/music/encounter_theme/saloon_fight/pause.wav"
     },
     {
         name: "microwave_theme", // Now part of the official .forty-five soundtrack
         file: "blobs/music/microwave.wav"
     },
 ],
-cards: {
-    directory: "blobs/cards",
-}
+
+cardDir: "blobs/cards",

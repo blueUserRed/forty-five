@@ -37,8 +37,8 @@ cards: [
     {
         name: "bigBullet",
         title: "Big Bullet",
-        flavourText: "",
-        description: "Don't ask me how it fits, it just does.",
+        flavourText: "Don't ask me how it fits, it just does.",
+        description: "",
         baseDamage: 14,
         cost: 2,
         tags: ["pool0", "rarity2", "basic"],
@@ -473,18 +473,18 @@ cards: [
         name: "unpleasantGradientBullet",
         title: "Unpleasant Gradient Bullet",
         flavourText: "This is definitely more than unpleasant. This is a hate crime",
-        description: "$trigger$While in revolver: On-Turn-Begin:$trigger$\nDeal 8 dmg to the target enemies",
+        description: "$trigger$While in revolver: On-Turn-Begin:$trigger$\nDeal 6 dmg to all enemies",
         baseDamage: 5,
         deckMaximum: 2,
         effects: [
             {
                 trigger: turnBegin(),
                 inZones: [zone.revolver],
-                effect: damageDirect(8#val, true)
+                effect: damageDirect(6#val, true)
             }
         ],
         cost: 1,
-        tags: ["pool1", "rarity2", "no-shot"],
+        tags: ["pool1", "rarity1", "no-shot"],
         price: 50,
     },
     {
@@ -527,13 +527,13 @@ cards: [
             }
         ],
         cost: 2,
-        tags: ["pool2", "rarity3", "other"],
+        tags: ["pool2", "rarity2", "other"],
         price: 50,
     },
     {
         name: "finalBullet",
         title: "Final Bullet",
-        flavourText: "\"He came to our land, married on of our own and then brought war. We forged bullets to defend ourselves. But this was his plan all along. An empire, built with our bullets...\" - a forgotten note",
+        flavourText: "\"He came to our land, married one of our own and then brought war. We forged bullets to defend ourselves. But this was his plan all along. An empire, built with our bullets...\" - a forgotten note",
         description: "$trigger$On-Leave:$trigger$\nYou lose the game\n$trigger$While in revolver:$trigger$\n$trigger$On-Turn-Begin:$trigger$\nAll other bullets get +12 dmg",
         baseDamage: 20,
         deckMaximum: 1,
@@ -804,7 +804,7 @@ cards: [
                 effect: draw(value.rotationAmount)
             }
         ],
-        cost: 3,
+        cost: 2,
         additionalHoverInfos: ["rotations"],
         tags: ["pool1", "rarity1", "basic"],
         price: 70,
@@ -921,7 +921,7 @@ cards: [
                 effect: givePlayerStatus(shield(value.rotationAmount * 2.0))
             }
         ],
-        cost: 2,
+        cost: 1,
         additionalHoverInfos: ["rotations"],
         tags: ["pool2", "rarity2", "rotate"],
         price: 50,
@@ -1001,7 +1001,7 @@ cards: [
             {
                 trigger: rotation() mustMatchPredicate (isSelf() and inRevolverSlot(5)),
                 inZones: [zone.revolver],
-                effect: buffDmg(bSelectSelf(), damageOfCard(inRevolverSlot(2)))
+                effect: buffDmg(bSelectSelf(), inRevolverSlot(2)#first#damageOrZero)
             }
         ],
         dark: true,
@@ -1096,11 +1096,12 @@ cards: [
         description: "$trigger$While in revolver:$trigger$\n$trigger$Whenever a bullet is destroyed:$trigger$\nDeal x dmg to the enemy, where x is the dmg value of the destroyed bullet times 2",
         baseDamage: 10,
         deckMaximum: 1,
+        dark: true,
         effects: [
             {
                 trigger: cardDestroyed(allCardsTrigger),
                 inZones: [zone.revolver],
-                effect: damageDirect(value.sourceCardDamage * 2, false)
+                effect: damageDirect(destroyedCardRef()#damage, false)
             }
         ],
         cost: 3,
@@ -1111,13 +1112,13 @@ cards: [
         name: "molotovBullet",
         title: "Molotov Bullet",
         flavourText: "The number of Bullets that can be used to set something or someone on fire is concerning",
-        description: "$trait$SPRAY$trait$\n$trigger$On-leave:$trigger$\nAll enemies get $status$BURNING$status$ (1)",
+        description: "$trait$SPRAY$trait$\n$trigger$On-leave:$trigger$\nAll enemies get $status$BURNING$status$ (2)",
         baseDamage: 2,
         deckMaximum: 3,
         traitEffects: [ "spray" ],
         effects: [
             {
-                trigger: shot(),
+                trigger: leaveZone(zone.revolver, onlySelfTriggers),
                 effect: giveStatus(burning(2#val, burningPercent, false))
             }
         ],
@@ -1139,7 +1140,7 @@ cards: [
                 effect: drawOneMoreCardWhileBulletIsInRevolver()
             }
         ],
-        cost: 3,
+        cost: 2,
         tags: ["pool2", "rarity2", "other", "explore"],
         price: 80,
     },
@@ -1164,7 +1165,7 @@ cards: [
         name: "carnageBullet",
         title: "Carnage Bullet",
         flavourText: "",
-        description: "$trigger$On-Shot:$trigger$\nDestroy target Bullet in the revolver\n$keyword$DEFENSE$keyword$ (4)",
+        description: "$trigger$On-Shot:$trigger$\nDestroy target Bullet in the revolver\n\n$keyword$DEFENSE$keyword$ (4)",
         baseDamage: 11,
         parryNumber: 4,
         deckMaximum: 3,
@@ -1206,7 +1207,7 @@ cards: [
         deckMaximum: 1,
         effects: [
             {
-                trigger: enterZone(zone.revolver, allCardsTrigger),
+                trigger: enterZone(zone.revolver, not(isSelf())),
                 inZones: [zone.revolver],
                 effect: buffDmg(bSelectSourceBullet(), 4#val)
             }
@@ -1233,7 +1234,7 @@ cards: [
         ],
         cost: 1,
         deckMaximum: 2,
-        tags: ["pool1", "rarity2", "other"],
+        tags: ["pool1", "rarity1", "other"],
         price: 50,
     },
     {
@@ -1567,7 +1568,7 @@ cards: [
             }
         ],
         cost: 1,
-        tags: ["pool1", "rarity3", "no-shot"],
+        tags: ["pool1", "rarity3", "not used", "unobtainable", "no-shot"],
         price: 50,
     },
     {
@@ -1628,7 +1629,7 @@ cards: [
             }
         ],
         cost: 4,
-        tags: ["pool1", "rarity1"],
+        tags: ["pool1", "rarity2"],
         price: 50,
     },
     {
@@ -1649,7 +1650,7 @@ cards: [
             }
         ],
         cost: 1,
-        tags: ["pool1", "rarity2", "destroy", "rotate"],
+        tags: ["pool1", "rarity2", "destroy", "not used", "unobtainable", "rotate"],
         price: 50,
     },
     {
@@ -1793,13 +1794,13 @@ cards: [
         name: "icedOutBullet",
         title: "Iced Out Bullet",
         flavourText: "",
-        description: "$trigger$On-Placedown:$trigger$\nin slot 4" + slot.4 + ":\nyou get $status$FROZEN$status$ (4)\n$trigger$On-Leave:$trigger$\ndraw 1 card",
-        baseDamage: 1,
+        description: "$trigger$On-Placedown:$trigger$\nin slot 4" + slot.4 + ":\nyou get $status$FROZEN$status$ (3)\n$trigger$On-Leave:$trigger$\ndraw 1 card",
+        baseDamage: 7,
         deckMaximum: 1,
         effects: [
             {
                 trigger: enterZone(zone.revolver, onlySelfTriggers) mustMatchPredicate inRevolverSlot(4),
-                effect: givePlayerStatus(frozen(4#val))
+                effect: givePlayerStatus(frozen(3#val))
             },
             {
                 trigger: leaveZone(zone.revolver, onlySelfTriggers),
@@ -1860,7 +1861,7 @@ cards: [
             }
         ],
         cost: 2,
-        tags: ["pool2", "rarity2", "rotate"],
+        tags: ["pool2", "rarity2", "rotate", "not used"],
         price: 50,
     },
     {
@@ -2098,19 +2099,21 @@ cards: [
             {
                 trigger: enterZone(zone.revolver, onlySelfTriggers),
                 isHidden: true,
-                effect: addTemporaryBehaviourLimitBySourceBullet(
+                effect: addTemporaryBehaviour(
                     amplifyBehaviour(4),
                     inZone(zone.revolver)#bSelect,
-                    inZone(zone.revolver)
+                    inZone(zone.revolver),
+                    inZone(zone.revolver),
                 )
             },
             {
                 trigger: enterZone(zone.revolver, allCardsTrigger) mustMatchPredicate inZone(zone.revolver),
                 isHidden: true,
-                effect: addTemporaryBehaviourLimitBySourceBullet(
+                effect: addTemporaryBehaviour(
                     amplifyBehaviour(4),
                     bSelectSituationBullets(),
-                    inZone(zone.revolver)
+                    inZone(zone.revolver),
+                    inZone(zone.revolver),
                 )
             },
         ],
@@ -2189,10 +2192,11 @@ cards: [
             {
                 trigger: enterZone(zone.revolver, onlySelfTriggers),
                 isHidden: true,
-                effect: addTemporaryBehaviourLimitBySourceBullet(
+                effect: addTemporaryBehaviour(
                     everlastingBehaviour(),
                     bSelectSelf(),
-                    inZone(zone.revolver) and ($AnyEnemyHasStatusEffect { value: poison(0#val) }#cardPredicate)
+                    inZone(zone.revolver) and ($AnyEnemyHasStatusEffect { value: poison(0#val) }#cardPredicate),
+                    alwaysTrueCardPredicate()
                 )
             },
             {

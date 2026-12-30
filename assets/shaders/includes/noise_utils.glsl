@@ -1,70 +1,114 @@
 
 Defines:
- - random(vec2)
- - snoise(vec2)
- - fbm(vec2 pos, int octaves, float amplitudeDecrease, float frequencyIncrease)
- - mod289(vec2)
- - mod289(vec3)
- - permute(vec3)
+- uvec3 pcg3d(uvec3 v)
+- vec3 random3(vec3 c)
+- float snoise3(vec3 p)
+- vec2 hash(vec2 p)
+- float snoise2(in vec2 p)
+- float fbms2(vec2 pos, int octaves, float amplitudeFactor, float frequencyFactor)
+- float fbms3(vec3 pos, int octaves, float amplitudeFactor, float frequencyFactor)
 
 ~~~section export
 
-float random (in vec2 st) {
-    return fract(sin(dot(st.xy, vec2(12.9898, 78.233))) * 43758.5453123);
+/* Derived from: https://www.shadertoy.com/view/XsX3zB */
+uvec3 pcg3d(uvec3 v) {
+    v = v * 1664525u + 1013904223u;
+    v.x += v.y*v.z; v.y += v.z*v.x; v.z += v.x*v.y;
+    v ^= v >> 16u;
+    v.x += v.y*v.z; v.y += v.z*v.x; v.z += v.x*v.y;
+    return v;
 }
 
-vec2 mod289(vec2 x) { return x - floor(x * (1.0 / 289.0)) * 289.0; }
-vec3 mod289(vec3 x) { return x - floor(x * (1.0 / 289.0)) * 289.0; }
-vec3 permute(vec3 x) { return mod289(((x * 34.0) +1.0) * x); }
-
-float snoise(vec2 v) {
-
-    const vec4 C = vec4(0.211324865405187, 0.366025403784439, -0.577350269189626, 0.024390243902439);
-
-    vec2 i = floor(v + dot(v, C.yy));
-    vec2 x0 = v - i + dot(i, C.xx);
-
-    vec2 i1 = vec2(0.0);
-    i1 = (x0.x > x0.y) ? vec2(1.0, 0.0): vec2(0.0, 1.0);
-    vec2 x1 = x0.xy + C.xx - i1;
-    vec2 x2 = x0.xy + C.zz;
-
-    i = mod289(i);
-    vec3 p = permute(
-    permute(i.y + vec3(0.0, i1.y, 1.0))
-    + i.x + vec3(0.0, i1.x, 1.0 ));
-
-    vec3 m = max(0.5 - vec3(
-        dot(x0, x0),
-        dot(x1, x1),
-        dot(x2,x2)
-    ), 0.0);
-
-    m = m* m;
-    m = m * m;
-
-    vec3 x = 2.0 * fract(p * C.www) - 1.0;
-    vec3 h = abs(x) - 0.5;
-    vec3 ox = floor(x + 0.5);
-    vec3 a0 = x - ox;
-
-    m *= 1.79284291400159 - 0.85373472095314 * (a0* a0 + h * h);
-
-    vec3 g = vec3(0.0);
-    g.x = a0.x * x0.x + h.x * x0.y;
-    g.yz = a0.yz * vec2(x1.x,x2.x) + h.yz * vec2(x1.y, x2.y);
-    return 130.0 * dot(m, g);
+/* Derived from: https://www.shadertoy.com/view/XsX3zB */
+vec3 random3(vec3 c) {
+    uvec3 v = pcg3d(uvec3(ivec3(c)));
+    return vec3(v >> 8u)*(1.0/16777216.0) - 0.5;
 }
 
-float fbm(vec2 pos, int octaves, float amplitudeDecrease, float frequencyIncrease) {
+/* Derived from: https://www.shadertoy.com/view/XsX3zB */
+float snoise3(vec3 p) {
+    const float F3 =  0.3333333;
+    const float G3 =  0.1666667;
+
+    vec3 s = floor(p + dot(p, vec3(F3)));
+    vec3 x = p - s + dot(s, vec3(G3));
+
+    vec3 e = step(vec3(0.0), x - x.yzx);
+
+    e.z *= 1.0 - e.x*e.y;
+    vec3 i1 = e*(1.0 - e.zxy);
+    vec3 i2 = 1.0 - e.zxy*(1.0 - e);
+
+    vec3 x1 = x - i1 + G3;
+    vec3 x2 = x - i2 + 2.0*G3;
+    vec3 x3 = x - 1.0 + 3.0*G3;
+
+    vec4 w, d;
+
+    w.x = dot(x, x);
+    w.y = dot(x1, x1);
+    w.z = dot(x2, x2);
+    w.w = dot(x3, x3);
+
+    w = max(0.5 - w, 0.0);
+
+    d.x = dot(random3(s), x);
+    d.y = dot(random3(s + i1), x1);
+    d.z = dot(random3(s + i2), x2);
+    d.w = dot(random3(s + 1.0), x3);
+
+    w *= w;
+    w *= w;
+    d *= w;
+
+    return dot(d, vec4(128.0));
+}
+
+/* Derived from: https://www.shadertoy.com/view/Msf3WH */
+vec2 hash(vec2 p)
+{
+    p = vec2( dot(p,vec2(127.1,311.7)), dot(p,vec2(269.5,183.3)) );
+    return -1.0 + 2.0*fract(sin(p)*43758.5453123);
+}
+
+/* Derived from: https://www.shadertoy.com/view/Msf3WH */
+float snoise2(in vec2 p)
+{
+    const float K1 = 0.366025404;
+    const float K2 = 0.211324865;
+
+    vec2  i = floor( p + (p.x+p.y)*K1 );
+    vec2  a = p - i + (i.x+i.y)*K2;
+    float m = step(a.y,a.x);
+    vec2  o = vec2(m,1.0-m);
+    vec2  b = a - o + K2;
+    vec2  c = a - 1.0 + 2.0*K2;
+    vec3  h = max( 0.5-vec3(dot(a,a), dot(b,b), dot(c,c) ), 0.0 );
+    vec3  n = h*h*h*h*vec3( dot(a,hash(i+0.0)), dot(b,hash(i+o)), dot(c,hash(i+1.0)));
+    return dot( n, vec3(70.0) );
+}
+
+
+float fbms2(vec2 pos, int octaves, float amplitudeFactor, float frequencyFactor) {
     float amplitude = 1.0;
     float frequency = 1.0;
     float value = 0.0;
     for (int i = 0; i < octaves; i++) {
-        value += snoise(pos * frequency) * amplitude;
-        frequency += frequencyIncrease;
-        amplitude -= amplitudeDecrease;
+        value += snoise2(pos * frequency) * amplitude;
+        frequency *= frequencyFactor;
+        amplitude *= amplitudeFactor;
     }
     return value;
 }
 
+float fbms3(vec3 pos, int octaves, float amplitudeFactor, float frequencyFactor) {
+    float amplitude = 1.0;
+    float frequency = 1.0;
+    float value = 0.0;
+    for (int i = 0; i < octaves; i++) {
+        value += snoise3(pos * frequency) * amplitude;
+        frequency *= frequencyFactor;
+        amplitude *= amplitudeFactor;
+    }
+    return value;
+}

@@ -112,7 +112,15 @@ object EncounterGenerator {
             logTag,
             "couldn't generate concrete enemies for configuration: $groupNames and difficulty: $majorDifficulty"
         )
+
         // generate enemies that don't match exactly
+
+        val maxDifficulty = groupNames.sumOf { enemyGroups[it]!!.variants.keys.max() }
+        if (maxDifficulty < majorDifficulty) { // can't generate difficult enough enemies
+            return groupNames
+                .map { name -> enemyGroups[name]!!.variants.entries.maxBy { it.key }.value }
+        }
+
         val config = mutableListOf<String>()
         var diff = 0
         repeat(enemyAmount) { i ->
@@ -191,7 +199,7 @@ object EncounterGenerator {
         requireNotNull(thirdEnemyGroup) { "Unknown enemy $thirdEnemy" }
 
         val firstEnemyGroupList = firstEnemyGroup.variants.toList()
-        val secondEnemyGroupList = firstEnemyGroup.variants.toList()
+        val secondEnemyGroupList = secondEnemyGroup.variants.toList()
         val offset = (0..firstEnemyGroupList.size).random(random)
         val secondOffset = (0..secondEnemyGroupList.size).random(random)
         firstEnemyGroupList.indices.forEach { i ->
@@ -215,7 +223,7 @@ object EncounterGenerator {
     fun generate(
         placeholder: EncounterPlaceholderMapEvent,
         node: MapNodeBuilder,
-        startNode: MapNodeBuilder,
+        maxDistance: Int,
         run: Run
     ): Encounter {
 
@@ -236,7 +244,7 @@ object EncounterGenerator {
             .map { EncounterModifier.getFromName(it) }
             .sumOf { it.difficultyChange.toDouble() }
 
-        val difficultyScaling = difficultyScale(node, placeholder, startNode)
+        val difficultyScaling = difficultyScale(node, placeholder, maxDistance)
         difficultyAdjustment += difficultyScaling
 
         if (placeholder.genHard) {
@@ -266,22 +274,13 @@ object EncounterGenerator {
     private fun difficultyScale(
         node: MapNodeBuilder,
         placeholder: EncounterPlaceholderMapEvent,
-        startNode: MapNodeBuilder
+        maxDistance: Int,
     ): Float {
         val currentDistance = node.distance
         require(currentDistance != -1) { "node distance is -1" }
-        val maxDistance = maxDistance(startNode)
         val percent = currentDistance.toFloat() / maxDistance.toFloat()
-
         val scaled = placeholder.difficultyScaling.scale(placeholder.scaleMin, placeholder.scaleMax, percent)
         return scaled
-    }
-
-    private fun maxDistance(node: MapNodeBuilder): Int {
-        val localMaxDist = node.edgesTo.maxOf { it.distance }
-        if (localMaxDist <= node.distance) return node.distance
-        val maxEdges = node.edgesTo.filter { it.distance == localMaxDist }
-        return maxEdges.maxOf { maxDistance(it) }
     }
 
     private fun generateEnemies(

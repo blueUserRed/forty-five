@@ -15,7 +15,9 @@ import java.time.format.DateTimeFormatter
  */
 class FortyFiveLogger {
 
-    private lateinit var outputs: List<Pair<PrintStream, Boolean>>
+    private val outputs: MutableList<Triple<PrintStream, Int, Boolean>> = mutableListOf()
+    private var outputCount = 0
+
     private var logLevel: LogLevel = LogLevel.DEBUG
 
     private val messageTimeFormatter = DateTimeFormatter.ofPattern("HH:mm:ss.SSS")
@@ -27,13 +29,17 @@ class FortyFiveLogger {
     /**
      * initializes the logger
      */
-    fun init() {
+    @Synchronized fun init() {
         val config = ConfigFileManager.getConfigFile("logConfig")
 
-        outputs = config
+        config
             .get<OnjArray>("logTargets")
             .value
-            .map { outputOrError(it as OnjNamedObject) }
+            .forEach { config ->
+                config as OnjNamedObject
+                val (stream, doAnsiColor) = outputOrError(config)
+                addOutput(stream, doAnsiColor)
+            }
 
         logLevel = logLevelOrError(config.get<String>("logLevel"))
         versionTag = config.get<String>("versionTag")
@@ -49,10 +55,20 @@ class FortyFiveLogger {
         """.trimIndent())
     }
 
+    @Synchronized fun addOutput(output: PrintStream, doAnsiColor: Boolean): Int {
+        val outputCountBefore = outputCount
+        outputCount++
+        outputs.add(Triple(output, outputCountBefore, doAnsiColor))
+        return outputCountBefore
+    }
+
+    @Synchronized fun removeOutput(handle: Int) {
+        outputs.removeIf { it.second == handle }
+    }
+
     private fun writeln(s: String) = outputs.forEach { it.first.println(s) }
 
     private fun writelnFormatted(tag: String, message: String, level: LogLevel) {
-        //TODO: this could use TemplateString
         val time = messageTimeFormatter.format(LocalDateTime.now())
 
         val (beginAnsi, endAnsi) = when (level) {
@@ -61,7 +77,7 @@ class FortyFiveLogger {
             LogLevel.SEVERE -> ANSI.red to ANSI.reset
         }
 
-        outputs.forEach { (stream, shouldUseAnsi) ->
+        outputs.forEach { (stream, _, shouldUseAnsi) ->
             if (shouldUseAnsi) stream.println("$beginAnsi[$time $tag] $message$endAnsi")
             else stream.println("[$time $tag] $message")
         }
@@ -72,7 +88,7 @@ class FortyFiveLogger {
      * @param tag should give the reader information about where this message
      * came from (which class, which instance, ...)
      */
-    fun debug(tag: String, message: String) {
+    @Synchronized fun debug(tag: String, message: String) {
         if (!logLevel.shouldLog(LogLevel.DEBUG)) return
         writelnFormatted(tag, message, LogLevel.DEBUG)
     }
@@ -82,7 +98,7 @@ class FortyFiveLogger {
      * @param tag should give the reader information about where this message
      * came from (which class, which instance, ...)
      */
-    fun warn(tag: String, message: String) {
+    @Synchronized fun warn(tag: String, message: String) {
         if (!logLevel.shouldLog(LogLevel.MEDIUM)) return
         writelnFormatted(tag, message, LogLevel.MEDIUM)
     }
@@ -92,14 +108,14 @@ class FortyFiveLogger {
      * @param tag should give the reader information about where this message
      * came from (which class, which instance, ...)
      */
-    fun severe(tag: String, message: String) {
+    @Synchronized fun severe(tag: String, message: String) {
         writelnFormatted(tag, message, LogLevel.SEVERE)
     }
 
     /**
      * logs the exception and exits the application
      */
-    fun fatal(exception: java.lang.Exception) {
+    @Synchronized fun fatal(exception: java.lang.Exception) {
         severe("fatal",  "Encountered an exception that could not be recovered from")
         stackTrace(exception)
         FortyFive.cleanExit = false
@@ -109,7 +125,7 @@ class FortyFiveLogger {
     /**
      * logs the message and exits the application
      */
-    fun fatal(message: String) {
+    @Synchronized fun fatal(message: String) {
         severe("fatal",  "Encountered an error that could not be recovered from")
         severe("fatal", message)
         FortyFive.cleanExit = false
@@ -122,7 +138,7 @@ class FortyFiveLogger {
      * @param tag should give the reader information about where this message
      * came from (which class, which instance, ...)
      */
-    fun log(level: LogLevel, tag: String, message: String) {
+    @Synchronized fun log(level: LogLevel, tag: String, message: String) {
         if (!logLevel.shouldLog(level)) return
         writelnFormatted(tag, message, level)
     }
@@ -131,7 +147,7 @@ class FortyFiveLogger {
      * logs larger stings that contain multiple line breaks
      * @param level the level of the message
      */
-    fun dump(level: LogLevel, message: String, title: String? = null) {
+    @Synchronized fun dump(level: LogLevel, message: String, title: String? = null) {
         if (!logLevel.shouldLog(level)) return
         title?.let { writeln("-> $it:") }
         val lines = message.lines()
@@ -144,7 +160,7 @@ class FortyFiveLogger {
     /**
      * logs the stackTrace of an exception. will always be logged, regardless of the log level
      */
-    fun stackTrace(e: Exception) {
+    @Synchronized fun stackTrace(e: Exception) {
         outputs.forEach { e.printStackTrace(it.first) }
     }
 
@@ -152,16 +168,16 @@ class FortyFiveLogger {
      * logs a message formatted as a title. This should be used when a big change in the state of the game happens
      * and makes navigating the log file easier
      */
-    fun title(message: String) {
+    @Synchronized fun title(message: String) {
         writeln("-------------$message-------------")
     }
 
-    fun rawPrint(s: String) {
+    @Synchronized fun rawPrint(s: String) {
         outputs.forEach { it.first.print(s) }
     }
 
-    fun rawPrintln(s: String) {
-        outputs.forEach { it.first.println(s) }
+    @Synchronized fun rawPrintln(s: String) {
+        writeln(s)
     }
 
     private fun outputOrError(config: OnjNamedObject): Pair<PrintStream, Boolean> = when (val name = config.name) {

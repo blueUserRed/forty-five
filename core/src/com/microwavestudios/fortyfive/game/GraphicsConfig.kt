@@ -44,7 +44,7 @@ object GraphicsConfig {
         end: () -> Vector2,
         renderPipeline: RenderPipeline
     ) = RenderPipeline.OrbAnimation(
-        orbTexture = "cash_symbol",
+        orbTexture = "cash_icon",
         width = 30f,
         height = 30f,
         segments = 20,
@@ -57,27 +57,6 @@ object GraphicsConfig {
         velocityRampStart = 500,
         velocityRamp = 1.2f
     )
-
-    fun encounterModifierDisplayName(modifier: EncounterModifier): String {
-        val name = (modifier::class.simpleName ?: "").lowerCaseFirstChar()
-        val config = encounterModifierConfig.getOr<OnjObject?>(name, null)
-            ?: throw RuntimeException("unknown encounter modifier: $name")
-        return config.get<String>("displayName")
-    }
-
-    fun encounterModifierIcon(modifier: EncounterModifier): String {
-        val name = (modifier::class.simpleName ?: "").lowerCaseFirstChar()
-        val config = encounterModifierConfig.getOr<OnjObject?>(name, null)
-            ?: throw RuntimeException("unknown encounter modifier: $name")
-        return config.get<String>("icon")
-    }
-
-    fun encounterModifierDescription(modifier: EncounterModifier): String {
-        val name = (modifier::class.simpleName ?: "").lowerCaseFirstChar()
-        val config = encounterModifierConfig.getOr<OnjObject?>(name, null)
-            ?: throw RuntimeException("unknown encounter modifier: $name")
-        return config.get<String>("description")
-    }
 
     fun cardFont(borrower: ResourceBorrower, screen: RenderableScreen): Promise<PixmapFont> =
         FortyFive.resourceManager.request(borrower, screen.lifetime, cardFont)
@@ -103,6 +82,25 @@ object GraphicsConfig {
             it.get<String>("background") to it.get<Boolean>("isDark")
         }
         ?: throw RuntimeException("no background for biome: '$biome'")
+
+
+    fun isBackgroundDark(background: String): Boolean = config
+        .get<OnjArray>("biomeBackgrounds")
+        .value
+        .flatMap { obj ->
+            obj as OnjObject
+            obj
+                .get<OnjArray>("backgrounds")
+                .value
+                .map {
+                    it as OnjObject
+                    it.get<String>("background") to it.get<Boolean>("isDark")
+                }
+        }
+        .find { it.first == background }
+        ?.second
+        ?: run { illegalState("No background called '$background'") }
+
 
     fun revolverSlotIcon(slot: Int): ResourceHandle = slotIcons[slot - 1]
 
@@ -135,8 +133,6 @@ object GraphicsConfig {
         slotIcons = Array(5) {
             slotIconConfig.get<String>((it + 1).toString())
         }
-
-        encounterModifierConfig = config.get<OnjObject>("encounterModifiers")
     }
 
     private var cardFont by Delegates.notNull<String>()
@@ -149,8 +145,6 @@ object GraphicsConfig {
     private var damageOverlayFadeOut by Delegates.notNull<Int>()
 
     private lateinit var slotIcons: Array<ResourceHandle>
-
-    private lateinit var encounterModifierConfig: OnjObject
 
     private lateinit var config: OnjObject
 

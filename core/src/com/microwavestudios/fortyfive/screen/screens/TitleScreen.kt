@@ -8,27 +8,21 @@ import com.badlogic.gdx.utils.viewport.Viewport
 import com.microwavestudios.fortyfive.FortyFive
 import com.microwavestudios.fortyfive.keyInput.GameInputs
 import com.microwavestudios.fortyfive.keyInput.KeyboardFocusable
-import com.microwavestudios.fortyfive.particle.ParticleSystem
-import com.microwavestudios.fortyfive.particle.TextureParticleRenderer
-import com.microwavestudios.fortyfive.profile.Profile
+import com.microwavestudios.fortyfive.profile.IProfile
 import com.microwavestudios.fortyfive.screen.ScreenController
 import com.microwavestudios.fortyfive.screen.ScreenManager
+import com.microwavestudios.fortyfive.audio.Themes
 import com.microwavestudios.fortyfive.screen.actors.*
 import com.microwavestudios.fortyfive.screen.commonComponents.NavbarCreator
 import com.microwavestudios.fortyfive.screen.commonComponents.PopupCreator
-import com.microwavestudios.fortyfive.screen.commonComponents.PopupCreator.getSharedPopup
 import com.microwavestudios.fortyfive.screen.commonComponents.ProfileCardCreator.getSharedProfileCard
 import com.microwavestudios.fortyfive.screen.commonComponents.SettingsCreator.getSharedSettingsMenu
 import com.microwavestudios.fortyfive.screen.screenBuilder.ScreenCreator
-import com.microwavestudios.fortyfive.screen.screenController.ParticleSystemScreenController
 import com.microwavestudios.fortyfive.screen.screenController.TimelineController
 import com.microwavestudios.fortyfive.utils.Colors
 import com.microwavestudios.fortyfive.utils.EventPipeline
 import com.microwavestudios.fortyfive.utils.Timeline
-import com.microwavestudios.fortyfive.utils.Utils
 import com.microwavestudios.fortyfive.utils.alpha
-import com.microwavestudios.fortyfive.utils.between
-import com.microwavestudios.fortyfive.utils.minus
 import kotlin.reflect.KClass
 
 class TitleScreen : ScreenCreator() {
@@ -38,7 +32,7 @@ class TitleScreen : ScreenCreator() {
     val worldWidth = 1600f
     val worldHeight = 900f
 
-    override val background: String = "background_bewitched_forest"
+    override val background: String = "black_texture"
 
     override val viewport: Viewport = FitViewport(worldWidth, worldHeight)
 
@@ -53,7 +47,7 @@ class TitleScreen : ScreenCreator() {
 
     private val events: EventPipeline = EventPipeline()
 
-    private var currentlySelectedProfile: Profile.Preview? = null
+    private var currentlySelectedProfile: IProfile.IPreview? = null
 
     private val timelines: TimelineController = TimelineController()
 
@@ -102,7 +96,7 @@ class TitleScreen : ScreenCreator() {
             FortyFive.globalSave.lastUsedProfile = event.newProfile?.name
         }
 
-        label("red wing", "demo", Colors.Black, 32) {
+        label("red wing", "demo version", Colors.Black, 32) {
             onLayoutAndNow {
                 x = worldWidth - width - 10
                 y = worldHeight - height - 10
@@ -144,7 +138,8 @@ class TitleScreen : ScreenCreator() {
         )
 
         screen.afterMs(0) {
-            val success = FortyFive.profileManager.selectProfile(FortyFive.profileManager.availableProfiles.first())
+            FortyFive.soundPlayer.changeTheme(Themes.TITLE)
+            FortyFive.profileManager.selectProfile(FortyFive.profileManager.availableProfiles.first())
         }
 //        screen.afterMs(0) { // run when screen is shown
 //            val profileManager = FortyFive.profileManager
@@ -242,6 +237,7 @@ class TitleScreen : ScreenCreator() {
         onlyAvailableWhenProfileIsSelected: Boolean = false,
         action: () -> Unit
     ) = label("red wing", displayText, fontSize = 50) {
+        name("title-screen-option-$displayText")
         syncWidth()
         syncHeight()
         touchable = Touchable.enabled
@@ -267,7 +263,7 @@ class TitleScreen : ScreenCreator() {
         timelines, //  ParticleSystemScreenController(testParticleSystem, screen)
     )
 
-    private class SelectedProfileChanged(val newProfile: Profile.Preview?)
+    private class SelectedProfileChanged(val newProfile: IProfile.IPreview?)
 
     companion object : ScreenManager.ScreenCreatorCompanion {
         override val creatorClass: KClass<out ScreenCreator> = TitleScreen::class

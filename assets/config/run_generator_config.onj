@@ -99,23 +99,21 @@ encounterModifierPools: [
         modifiers: []
     },
     {
-        majorDifficulty: 2,
-        modifierProbability: 0.3,
+        majorDifficulty: 1,
+        modifierProbability: 1.0,
         maxModifiers: 1,
-        modifiers: [ "rain", "moist", "bewitchedMist", "frost" ]
+        modifiers: [ "Draft" ]
     },
-    {
-        majorDifficulty: 3,
-        modifierProbability: 0.5,
-        maxModifiers: 2,
-        modifiers: [ "rain", "moist", "bewitchedMist", "frost" ]
-    },
-    {
-        majorDifficulty: 5,
-        modifierProbability: 0.7,
-        maxModifiers: 3,
-        modifiers: [ "rain", "moist", "bewitchedMist", "frost" ]
-    },
+//    {
+//        majorDifficulty: 2,
+//        modifierProbability: 0.4,
+//        maxModifiers: 2,
+//        modifiers: [
+//            "Rain", "Moist", "BewitchedMist", "Frost", "AnOfferYouCantRefuse",
+//            "BulletSkipping", "Sacrifice", "Confused", "Fog", "MoneyForNothing",
+//            "Drunk", "SneakAttack", "Unique", "Draft"
+//        ]
+//    },
 ],
 
 encounterModifierBlacklist: [
@@ -131,8 +129,8 @@ hardEncounterDifficultyMultiplier: 1.3,
 
 stepConfig: {
     limited: {
-        minSteps: [14, 16],
-        maxSteps: [25, 29],
+        minSteps: [13, 15],
+        maxSteps: [24, 27],
     },
     constructed: {
         minSteps: [5, 10],
@@ -156,16 +154,16 @@ enemies: [
         allowedEnemies: [
             "Outlaw", "Pyro",
             "Witch", "The-Fangs",
-            "Scarecrow"
+            "Scarecrow", "Sniper",
+            "Moon-Spirit",
         ],
     },
 ],
 
 allowedEnemyConfigurations: [
     [ "Outlaw" ],
-    [ "Outlaw", "Outlaw" ],
     [ "Outlaw", "Outlaw", "Outlaw" ],
-    [ "Outlaw", "Witch" ],
+    [ "Witch", "Outlaw" ],
     [ "Outlaw", "Witch", "Witch" ],
     [ "Outlaw", "Outlaw", "Witch" ],
     [ "Outlaw", "Pyro" ],
@@ -180,10 +178,8 @@ allowedEnemyConfigurations: [
     [ "The-Fangs", "The-Fangs", "Witch" ],
     [ "The-Fangs", "Pyro", "Witch" ],
     [ "Scarecrow" ],
-    [ "Scarecrow", "Scarecrow" ],
-    [ "Scarecrow", "Witch" ],
+    [ "Witch", "Scarecrow" ],
     [ "Scarecrow", "Pyro" ],
-    [ "Scarecrow", "Outlaw" ],
     [ "Scarecrow", "The-Fangs" ],
     [ "Scarecrow", "Scarecrow", "Scarecrow" ],
     [ "Scarecrow", "Scarecrow", "Witch" ],
@@ -195,6 +191,39 @@ allowedEnemyConfigurations: [
     [ "Scarecrow", "Pyro", "The-Fangs" ],
     [ "Scarecrow", "The-Fangs", "Witch" ],
     [ "Scarecrow", "The-Fangs", "Pyro" ],
+    [ "Sniper" ],
+    [ "Sniper", "Witch" ],
+    [ "Sniper", "Witch", "The-Fangs" ],
+    [ "Sniper", "Witch", "Pyro" ],
+    [ "Sniper", "Witch", "Witch" ],
+    [ "Sniper", "Pyro" ],
+    [ "Sniper", "Pyro", "Pyro" ],
+    [ "Sniper", "Pyro", "The-Fangs" ],
+    [ "Sniper", "Scarecrow" ],
+    [ "Sniper", "Scarecrow", "Scarecrow" ],
+    [ "Sniper", "Scarecrow", "Witch" ],
+    [ "Sniper", "Scarecrow", "The-Fangs" ],
+    [ "Sniper", "Scarecrow", "Pyro" ],
+    [ "Sniper", "The-Fangs" ],
+    [ "Sniper", "The-Fangs", "The-Fangs" ],
+    [ "Moon-Spirit", "Outlaw" ],
+    [ "Moon-Spirit", "Outlaw", "Outlaw" ],
+    [ "Moon-Spirit", "Outlaw", "Pyro" ],
+    [ "Moon-Spirit", "Outlaw", "The-Fangs" ],
+    [ "Moon-Spirit", "Outlaw", "Scarecrow" ],
+    [ "Moon-Spirit", "Outlaw", "Witch" ],
+    [ "Moon-Spirit", "Pyro" ],
+    [ "Moon-Spirit", "Pyro", "Pyro" ],
+    [ "Moon-Spirit", "Pyro", "The-Fangs" ],
+    [ "Moon-Spirit", "Pyro", "Scarecrow" ],
+    [ "Moon-Spirit", "Pyro", "Witch" ],
+    [ "Moon-Spirit", "Pyro", "Sniper" ],
+    [ "Moon-Spirit", "The-Fangs" ],
+    [ "Moon-Spirit", "The-Fangs", "The-Fangs" ],
+    [ "Moon-Spirit", "The-Fangs", "Scarecrow" ],
+    [ "Moon-Spirit", "The-Fangs", "Witch" ],
+    [ "Moon-Spirit", "The-Fangs", "Sniper" ],
+    [ "Moon-Spirit", "Sniper" ],
 ],
 
 enemyProbabilityIncrease: [
@@ -227,12 +256,12 @@ enemyProbabilityIncrease: [
 
 enemyProbabilityRandomPoints: 120,
 
-enemyHealthAdjustment: 0.5,
+enemyHealthAdjustment: 0.4,
 enemyDamageAdjustment: 0.3,
 
 difficultyScaling: {
     limited: {
-        encounterStartedScale: 0.17,
+        encounterStartedScale: 0.15,
         relativeMin: 0.0,
         relativeMax: 0.5,
         scaling: $PowerScaling {
@@ -303,4 +332,16 @@ stampPools: [
         majorDifficulty: 2,
         stamps: [ "bewitched", "poisonTip", "fiftyCal", "jammed", "undead", "gauge", "highVelocity", "phantom", "catalyst", "spirit" ]
     },
+],
+
+
+//////////////////////////////////////////////////////
+// Talismans
+//////////////////////////////////////////////////////
+
+talismanPools: [
+    {
+        majorDifficulty: 0,
+        talismans: [ "talismanBullet", "goldNugget", "fieldRations", "sleepingBag", "overstock", "lasso"  ]
+    }
 ],

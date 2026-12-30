@@ -1,15 +1,20 @@
 package com.microwavestudios.fortyfive.game
 
+import com.badlogic.gdx.math.Vector2
 import com.microwavestudios.fortyfive.FortyFive
 import com.microwavestudios.fortyfive.game.card.Card
 import com.microwavestudios.fortyfive.game.card.CardDamageModifier
 import com.microwavestudios.fortyfive.game.card.CardModifierData
 import com.microwavestudios.fortyfive.game.controller.GameController
+import com.microwavestudios.fortyfive.game.controller.GameControllerImpl
+import com.microwavestudios.fortyfive.game.controller.GameControllerImpl.Zone
 import com.microwavestudios.fortyfive.game.controller.RevolverRotation
 import com.microwavestudios.fortyfive.game.enemy.Enemy
+import com.microwavestudios.fortyfive.game.widgets.StatusEffectBarCreator
 import com.microwavestudios.fortyfive.resources.ResourceHandle
 import com.microwavestudios.fortyfive.utils.Promise
 import com.microwavestudios.fortyfive.utils.Timeline
+import com.microwavestudios.fortyfive.utils.Timeline.TimelineBuilderDSL
 import com.microwavestudios.fortyfive.utils.Utils
 import com.microwavestudios.fortyfive.utils.collectTimeline
 import kotlin.math.floor
@@ -39,6 +44,13 @@ abstract class StatusEffect(
 
     open fun executeAfterShot(): Timeline? = null
 
+    open fun executeBeforeShot(
+        target: StatusEffectTarget,
+        card: Card,
+        originalDamage: Int,
+        damageChange: Promise<Int>
+    ): Timeline? = null
+
     open fun executeAfterCardWasPlacedInRevolver(
         card: Card,
         controller: GameController
@@ -48,6 +60,7 @@ abstract class StatusEffect(
      * @param dontApplyStatusEffect resolve to stop the status effect from being applied
      */
     open fun executeBeforeStatusEffectApplied(
+        target: StatusEffectTarget,
         statusEffect: StatusEffect,
         dontApplyStatusEffect: Promise<Unit>
     ): Timeline? = null
@@ -106,10 +119,6 @@ abstract class PassiveEnemyAction(iconHandle: ResourceHandle) : StatusEffect(ico
     }
 
     override fun canStackWith(other: StatusEffect): Boolean = false
-
-    override fun executeOnEndTurn(target: StatusEffectTarget): Timeline = Timeline.timeline {
-        action { valid = false }
-    }
 }
 
 abstract class RotationBasedStatusEffect(
@@ -303,12 +312,14 @@ class Poison(damage: Int) : StatusEffect("poison_icon") {
         private set
 
     override fun executeOnEndTurn(target: StatusEffectTarget): Timeline = Timeline.timeline {
-        later {
-            delay(200)
-            include(target.damage(damage, controller))
-            action { damage /= 2 }
-            delay(600)
-        }
+        parallelActions(
+            Timeline.later {
+                delay(300)
+                include(target.damage(damage, controller))
+                action { damage /= 2 }
+            }.asAction(),
+            target.animateStatusEffect(controller, this@Poison).asAction()
+        )
     }
 
     fun discharge(turns: Int, target: StatusEffectTarget, controller: GameController): Timeline = Timeline.timeline {
@@ -505,31 +516,18 @@ class Frozen(shots: Int, private val skipFirstRotation: Boolean) : StatusEffect(
 
 }
 
-class PoisonImmunity(
-    turns: Int,
-    continueForever: Boolean
-) : TurnBasedStatusEffect("poison_immunity_icon", turns) {
+class PoisonImmunity : PassiveEnemyAction("poison_immunity_icon") {
 
     override val name: String = "poison immunity"
 
-    init {
-        if (continueForever) continueForever()
-    }
-
-    override fun canStackWith(other: StatusEffect): Boolean = other is PoisonImmunity
-
-    override fun stack(other: StatusEffect) {
-        require(other is PoisonImmunity)
-        stackTurnEffect(other)
-    }
-
     override fun executeBeforeStatusEffectApplied(
+        target: StatusEffectTarget,
         statusEffect: StatusEffect,
         dontApplyStatusEffect: Promise<Unit>
-    ): Timeline = Timeline.timeline {
-        action {
-            if (shouldBeBlocked(statusEffect)) dontApplyStatusEffect.resolve(Unit)
-        }
+    ): Timeline = Timeline.later {
+        if (!shouldBeBlocked(statusEffect)) return@later
+        if (dontApplyStatusEffect.isNotResolved) dontApplyStatusEffect.resolve(Unit)
+        include(target.animateStatusEffect(controller, this@PoisonImmunity))
     }
 
     override fun onEffectStart(target: StatusEffectTarget): Timeline = Timeline.timeline {
@@ -540,7 +538,47 @@ class PoisonImmunity(
 
     override fun equals(other: Any?): Boolean = other is PoisonImmunity
 
-    override fun toDisplayString(): String = "${statusTemplate("POISON IMMUNITY")} (${getDisplayText()})"
+    override fun toDisplayString(): String = statusTemplate("POISON IMMUNITY")
+}
+
+class Defiant(initialTimes: Int) : StatusEffect("defiant_icon") {
+
+    override val name: String = "defiant"
+
+    private var times = initialTimes
+
+    override fun canStackWith(other: StatusEffect): Boolean = other is Defiant
+
+    override fun stack(other: StatusEffect) {
+        other as Defiant
+        times += other.times
+    }
+
+    override fun executeBeforeStatusEffectApplied(
+        target: StatusEffectTarget,
+        statusEffect: StatusEffect,
+        dontApplyStatusEffect: Promise<Unit>
+    ): Timeline = Timeline.later {
+        if (times < 1) return@later
+        times--
+        if (dontApplyStatusEffect.isNotResolved) dontApplyStatusEffect.resolve(Unit)
+        include(target.animateStatusEffect(controller, this@Defiant))
+    }
+
+    override fun isStillValid(): Boolean = times > 0
+
+    override fun getDisplayText(): String = times.toString()
+
+    override fun equals(other: Any?): Boolean = other is Defiant
+
+    override fun increment(amount: Int) {
+        times += amount
+    }
+
+    override fun parameterSum(): Int = times
+
+    override fun toDisplayString(): String = "${statusTemplate("DEFIANT")} (${getDisplayText()})"
+
 }
 
 class Weak(turns: Int) : TurnBasedStatusEffect("weak_icon", turns) {
@@ -562,6 +600,61 @@ class Weak(turns: Int) : TurnBasedStatusEffect("weak_icon", turns) {
     override fun toDisplayString(): String = "${statusTemplate("WEAK")} (${getDisplayText()})"
 
     override fun equals(other: Any?): Boolean = other is Weak
+
+}
+
+class Fatigue(initialDamage: Int, initialTurns: Int) : StatusEffect("fatigue_icon") {
+
+    private var damage = initialDamage
+    private var turns = initialTurns
+
+    override val name: String = "fatigue"
+
+    private var changeCounter = 0
+
+    override fun canStackWith(other: StatusEffect): Boolean = other is Fatigue
+
+    private fun updateParams(newDamage: Int, newTurns: Int) {
+        damage = newDamage
+        turns = newTurns
+        changeCounter++
+        val counter = changeCounter
+        controller.allCards.forEach { card ->
+            val data = CardModifierData(
+                "Fatigue Effect",
+                keepActive = true,
+                validityChecker = { _, _, _ -> isStillValid() && counter == changeCounter }
+            )
+            val modifier = CardDamageModifier(
+                damage = -damage,
+                data = data
+            )
+            card.addDamageModifier(modifier, controller)
+        }
+    }
+
+    override fun onEffectStart(target: StatusEffectTarget): Timeline = Timeline.later {
+        updateParams(damage, turns)
+    }
+
+    override fun stack(other: StatusEffect) {
+        other as Fatigue
+        updateParams(damage + other.damage, turns + other.turns)
+    }
+
+    override fun isStillValid(): Boolean = turns > 0
+
+    override fun getDisplayText(): String = "$damage, $turns"
+
+    override fun equals(other: Any?): Boolean = other is Fatigue
+
+    override fun increment(amount: Int) {
+        updateParams(damage + amount, turns + amount)
+    }
+
+    override fun parameterSum(): Int = turns + damage
+
+    override fun toDisplayString(): String = "${statusTemplate("FATIGUE")} (${getDisplayText()})"
 
 }
 
@@ -591,6 +684,7 @@ class Bounty(turns: Int, reserves: Int) : StatusEffect("bounty_icon") {
 
     override fun onEnemyDeath(target: StatusEffectTarget): Timeline = Timeline.timeline {
         require(target is StatusEffectTarget.EnemyTarget) { "Bounty can only be used on enemy" }
+        include(target.animateStatusEffect(controller, this@Bounty))
         action {
             enemyDied = true
             controller.gainReserves(reserves, target.enemy.actor?.let { { it } })
@@ -618,6 +712,7 @@ class HeatRepellent : PassiveEnemyAction("heat_repellent_icon") {
     override val name: String = "heat repellent"
 
     override fun executeBeforeStatusEffectApplied(
+        target: StatusEffectTarget,
         statusEffect: StatusEffect,
         dontApplyStatusEffect: Promise<Unit>
     ): Timeline = Timeline.timeline {
@@ -629,9 +724,8 @@ class HeatRepellent : PassiveEnemyAction("heat_repellent_icon") {
             statusEffect.skipFirstRotation
         )
         include(controller.tryApplyStatusEffectToPlayerTimeline(newEffect, null))
+        include(target.animateStatusEffect(controller, this@HeatRepellent))
     }
-
-    override fun getDisplayText(): String = "inf"
 
     override fun toDisplayString(): String = statusTemplate("HEAT REPELLENT")
 
@@ -647,14 +741,72 @@ class WardOfTheWitch : PassiveEnemyAction("ward_of_the_witch_icon") {
     override fun executeAfterRotation(
         rotation: RevolverRotation,
         target: StatusEffectTarget
-    ): Timeline = Timeline.timeline {
+    ): Timeline = Timeline.later {
         require(target is StatusEffectTarget.EnemyTarget)
-        if (rotation.amount != 0) include(target.enemy.addCoverTimeline(rotation.amount))
+        if (rotation.amount == 0) return@later
+        include(target.animateStatusEffect(controller, this@WardOfTheWitch))
+        include(target.enemy.addCoverTimeline(rotation.amount))
     }
 
     override fun toDisplayString(): String = statusTemplate("WARD OF THE WITCH")
 
     override fun equals(other: Any?): Boolean = other is WardOfTheWitch
+}
+
+class Hawkeye : PassiveEnemyAction("hawkeye_icon") {
+
+    override val name: String = "hawkeye"
+
+    override fun onEffectStart(target: StatusEffectTarget): Timeline = Timeline.later {
+        controller.gameEvents.watchFor<GameControllerImpl.Events.CardsDrawnEvent> { event ->
+            if (event.isSpecial) event.append { markCards(event.amount, target) }
+        }
+    }
+
+    private fun TimelineBuilderDSL.markCards(amount: Int, target: StatusEffectTarget) {
+        include(target.animateStatusEffect(controller, this@Hawkeye))
+        repeat(amount) { later {
+            val notMarked = controller
+                .allCards
+                .filter { it.zone == Zone.REVOLVER || it.zone == Zone.HAND }
+                .filter { !it.isMarked }
+            if (notMarked.isEmpty()) return@later
+            include(notMarked.random(controller.random).mark(controller))
+        } }
+    }
+
+    override fun equals(other: Any?): Boolean = other is Hawkeye
+
+    override fun toDisplayString(): String = statusTemplate("HAWKEYE")
+
+}
+
+class Ethereal : PassiveEnemyAction("ethereal_icon") {
+
+    override val name: String = "ethereal"
+
+    private var ignoreDamage = true
+
+    override fun executeBeforeShot(
+        target: StatusEffectTarget,
+        card: Card,
+        originalDamage: Int,
+        damageChange: Promise<Int>
+    ): Timeline = Timeline.later {
+        if (!ignoreDamage) return@later
+        ignoreDamage = false
+        damageChange.resolve(0)
+        include(target.animateStatusEffect(controller, this@Ethereal))
+    }
+
+    override fun executeOnTurnBegin(target: StatusEffectTarget): Timeline = Timeline.timeline {
+        action { ignoreDamage = true }
+    }
+
+    override fun equals(other: Any?): Boolean = other is Ethereal
+
+    override fun toDisplayString(): String = statusTemplate("ETHEREAL")
+
 }
 
 class Ominous(
@@ -675,8 +827,7 @@ class Ominous(
         card: Card,
         controller: GameController
     ): Timeline = Timeline.timeline { later {
-        var slot = controller.slotOfCard(card)
-        requireNotNull(slot) { "card not actually in revolver in executeAfterCardWasPlacedInRevolver" }
+        var slot = controller.slotOfCard(card) ?: return@later
         slot = Utils.convertSlotRepresentation(slot)
         if (slot % 2 == 0) return@later
         val selector = SelectorFactory.getCardInRevolverSelector(controller, "Select bullet that gets -$damage dmg")
@@ -700,7 +851,11 @@ class Ominous(
         stackTurnEffect(other)
     }
 
-    override fun getDisplayText(): String = "($damage, $currentDuration)"
+    override fun getDisplayText(): String = if (continueForever) {
+        "($damage, inf)"
+    } else {
+        "($damage, $currentDuration)"
+    }
 
     override fun equals(other: Any?): Boolean = other is Ominous
 
@@ -750,6 +905,21 @@ sealed class StatusEffectTarget {
             effect: StatusEffect,
             controller: GameController
         ): Timeline = controller.removeEnemyStatusEffect(enemy, effect)
+
+        override fun animateStatusEffect(
+            controller: GameController,
+            effect: StatusEffect,
+            moveBy: Vector2?,
+            scale: Float,
+            time: Int
+        ): Timeline {
+            val moveBy = moveBy ?: Vector2(0f, 100f)
+            val event = StatusEffectBarCreator.AnimateStatusEffectEvent(
+                effect, moveBy, scale, time
+            )
+            enemy.enemyEvents.fire(event)
+            return event.timeline.getOrError()
+        }
     }
 
     object PlayerTarget : StatusEffectTarget() {
@@ -765,6 +935,21 @@ sealed class StatusEffectTarget {
             effect: StatusEffect,
             controller: GameController
         ): Timeline = controller.removePlayerStatusEffect(effect)
+
+        override fun animateStatusEffect(
+            controller: GameController,
+            effect: StatusEffect,
+            moveBy: Vector2?,
+            scale: Float,
+            time: Int
+        ): Timeline {
+            val moveBy = moveBy ?: Vector2(80f, 200f)
+            val event = StatusEffectBarCreator.AnimateStatusEffectEvent(
+                effect, moveBy, scale, time
+            )
+            controller.gameEvents.fire(event)
+            return event.timeline.getOrError()
+        }
     }
 
     abstract fun damage(damage: Int, controller: GameController): Timeline
@@ -772,6 +957,14 @@ sealed class StatusEffectTarget {
     abstract fun getAllStatusEffects(controller: GameController): List<StatusEffect>
 
     abstract fun removeStatusEffectTimeline(effect: StatusEffect, controller: GameController): Timeline
+
+    abstract fun animateStatusEffect(
+        controller: GameController,
+        effect: StatusEffect,
+        moveBy: Vector2? = null,
+        scale: Float = 4f,
+        time: Int = 300
+    ): Timeline
 
     fun filterStatusEffectsTimeline(
         thisEffect: StatusEffect,

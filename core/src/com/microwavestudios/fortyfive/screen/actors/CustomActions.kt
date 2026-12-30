@@ -8,22 +8,59 @@ import com.badlogic.gdx.scenes.scene2d.actions.RelativeTemporalAction
 import com.badlogic.gdx.scenes.scene2d.actions.TemporalAction
 import com.badlogic.gdx.scenes.scene2d.utils.Layout
 import com.badlogic.gdx.utils.TimeUtils
+import com.microwavestudios.fortyfive.animation.AbstractProperty
 import com.microwavestudios.fortyfive.animation.DefaultInterpolators
 import com.microwavestudios.fortyfive.utils.plus
 import com.microwavestudios.fortyfive.utils.times
 import kotlin.reflect.KClass
 import kotlin.reflect.KMutableProperty
 
+
+class DrawOffsetToAction(
+    val target: OffSettable,
+    interpolation: Interpolation = Interpolation.linear,
+    val toX: Float = 0f,
+    val toY: Float = 0f,
+    duration: Int = 1000
+) : RelativeTemporalAction() {
+
+    private var initialX = 0f
+    private var initialY = 0f
+
+    init {
+        super.setInterpolation(interpolation)
+        super.setDuration(duration.toFloat() / 1000)
+    }
+
+    override fun updateRelative(percentDelta: Float) {
+    }
+
+    override fun begin() {
+        super.begin()
+        initialX = target.drawOffsetX
+        initialY = target.drawOffsetY
+    }
+
+    override fun update(interpol: Float) {
+        super.update(interpol)
+        val target = this.target
+
+        target.drawOffsetX = (toX - initialX) * interpol + initialX
+        target.drawOffsetY = (toY - initialY) * interpol + initialY
+    }
+}
+
 class CustomMoveByAction(
     var target: OffSettable? = null,
     interpolation: Interpolation = Interpolation.linear,
     var relX: Float = 0F,
     var relY: Float = 0F,
-    duration: Float = 1000F,
+    duration: Int = 1000,
 ) : RelativeTemporalAction() {
+
     init {
         super.setInterpolation(interpolation)
-        super.setDuration(duration / 1000)
+        super.setDuration(duration.toFloat() / 1000)
     }
 
     private var lastDist = 0F
@@ -62,6 +99,8 @@ class BounceOutAction(
     var isComplete: Boolean = false
         private set
 
+    private lateinit var offsetActor: OffSettable
+
     override fun act(delta: Float): Boolean {
         if (isComplete) return true
         if (startTime == null) {
@@ -79,22 +118,27 @@ class BounceOutAction(
 
     private fun update() {
         val delta = Gdx.graphics.deltaTime
-        actor.x += velocity.x * delta
-        actor.y += velocity.y * delta
+        offsetActor.drawOffsetX += velocity.x * delta
+        offsetActor.drawOffsetY += velocity.y * delta
         velocity += force * delta
         actor.rotation += angularVelocity * delta
         angularVelocity += angularForce * delta
     }
 
     private fun start() {
-        initialX = actor.x
-        initialY = actor.y
+        val actor = actor
+        require(actor is OffSettable) {
+            "BounceOutAction can only be used on actors that implement OffSettable"
+        }
+        offsetActor = actor
+        initialX = actor.drawOffsetX
+        initialY = actor.drawOffsetY
         initialRotation = actor.rotation
     }
 
     private fun end() {
-        actor.x = initialX
-        actor.y = initialY
+        offsetActor.drawOffsetX = initialX
+        offsetActor.drawOffsetY = initialY
         actor.rotation = initialRotation
     }
 
@@ -103,8 +147,7 @@ class BounceOutAction(
 class PropertyAction<T>(
     val typeClass: KClass<T>,
     val obj: Any,
-    val getter: () -> T,
-    val setter: (T) -> Unit,
+    val property: AbstractProperty<T>,
     val end: T,
     val invalidateHierarchyOf: Layout? = null
 ): TemporalAction() where T : Any {
@@ -118,8 +161,22 @@ class PropertyAction<T>(
     ) : this(
         typeClass,
         obj,
-        { property.getter.call() },
-        { value -> property.setter.call(value) },
+        AbstractProperty.fromKotlin(property),
+        end,
+        invalidateHierarchyOf
+    )
+
+    constructor(
+        typeClass: KClass<T>,
+        obj: Any,
+        getter: () -> T,
+        setter: (T) -> Unit,
+        end: T,
+        invalidateHierarchyOf: Layout? = null
+    ) : this(
+        typeClass,
+        obj,
+        AbstractProperty.fromLambdas(getter, setter),
         end,
         invalidateHierarchyOf
     )
@@ -127,7 +184,7 @@ class PropertyAction<T>(
     private var initialValue: T? = null
 
     override fun begin() {
-        initialValue = getter()
+        initialValue = property.get()
         super.begin()
     }
 
@@ -135,7 +192,7 @@ class PropertyAction<T>(
         val interpolator = DefaultInterpolators.getDefaultInterpolator(typeClass)
         requireNotNull(interpolator) { "no interpolator found for $typeClass" }
         val result = interpolator.interpolate(initialValue!!, end, percent)
-        setter(result)
+        property.set(result)
         invalidateHierarchyOf?.invalidateHierarchy()
     }
 

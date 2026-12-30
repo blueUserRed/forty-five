@@ -19,6 +19,7 @@ import com.microwavestudios.fortyfive.run.RunModifier
 import com.microwavestudios.fortyfive.screen.ScreenManager
 import com.microwavestudios.fortyfive.screen.screenController.DialogScreenContext
 import com.microwavestudios.fortyfive.screen.screens.*
+import com.microwavestudios.fortyfive.screen.toBuilder
 import com.microwavestudios.fortyfive.utils.toIntRange
 import onj.builder.OnjObjectBuilderDSL
 import onj.builder.buildOnjObject
@@ -56,8 +57,10 @@ object MapEventFactory {
         "CompleteRunMapEvent" to { CompleteRunMapEvent.fromOnj(it) },
         "FinishTutorialRunMapEvent" to { FinishTutorialRunMapEvent() },
         "SpecialEventMapEvent" to { SpecialEventMapEvent.fromOnj(it) },
-        "ApplyStampMapEvent" to {
-            ApplyStampMapEvent(it.get<String?>("stampName"))
+        "ApplyStampMapEvent" to { onj ->
+            ApplyStampMapEvent(onj.get<String?>("stampName"), onj.get<Boolean>("isCompleted")).also {
+                it.setStandardValuesFromConfig(onj)
+            }
         }
     )
 
@@ -273,7 +276,9 @@ class EncounterMapEvent(
 
     override fun start() {
         FortyFive.profileManager.currentProfile?.encounterStarted()
-        FortyFive.screenManager.appendScreen(EncounterScreen, this)
+        val replaceScreen = encounter.encounterModifier.mapNotNull { it.replaceScreen() }.firstOrNull()
+        val screen = replaceScreen ?: EncounterScreen.toBuilder()
+        FortyFive.screenManager.appendScreen(screen, this)
         FortyFive.screenManager.screenFinished()
     }
 
@@ -467,9 +472,9 @@ class ShopMapEvent(
 
 class ApplyStampMapEvent(
     override var stampName: String?,
+    override var isCompleted: Boolean = false
 ) : MapEvent(), ApplyStampScreenContext, Completable {
 
-    override var isCompleted: Boolean = false
     override val displayDescription: Boolean = true
     override val nodeTexture: ResourceHandle = "map_node_apply_stamp"
 
@@ -483,6 +488,7 @@ class ApplyStampMapEvent(
     override fun asOnjObject(): OnjObject = buildOnjObject {
         name("ApplyStampMapEvent")
         "stampName" with stampName
+        includeStandardConfig()
     }
 
     override fun completed() {

@@ -13,6 +13,7 @@ import com.microwavestudios.fortyfive.FortyFive
 import com.microwavestudios.fortyfive.keyInput.InputActor
 import com.microwavestudios.fortyfive.keyInput.InputActorImpl
 import com.microwavestudios.fortyfive.rendering.BetterShader
+import com.microwavestudios.fortyfive.resources.FontResource
 import com.microwavestudios.fortyfive.resources.ResourceBorrower
 import com.microwavestudios.fortyfive.resources.ResourceHandle
 import com.microwavestudios.fortyfive.resources.ResourceManager
@@ -40,8 +41,8 @@ open class NewLabel(
     override val screen: RenderableScreen,
     text: String,
     private val backgroundHints: Array<ResourceHandle> = arrayOf(),
-) : Widget(), ZIndexActor, DisableActor, OnLayoutActor, DropShadowActor,
-    DebugActor by DebugActorImpl(), InputActor by InputActorImpl(),
+) : Widget(), ZIndexActor, DisableActor, OnLayoutActor, DropShadowActor, ResourceBorrower,
+    DebugActor by DebugActorImpl(), InputActor by InputActorImpl(), BackgroundActor,
     KotlinStyledActor, OffSettable, AnimatedActor {
 
     override var fixedZIndex: Int = 0
@@ -61,7 +62,7 @@ open class NewLabel(
     override val animationsNeedingUpdate: MutableList<AnimatedActor.NeedsUpdate> = mutableListOf()
 
     val backgroundHandleObserver = SubscribeableObserver<String?>(null)
-    var backgroundHandle: ResourceHandle? by backgroundHandleObserver
+    override var backgroundHandle: ResourceHandle? by backgroundHandleObserver
     private val background: Drawable? by automaticResourceGetter<Drawable>(backgroundHandleObserver, screen.lifetime, backgroundHints)
 
     private val fontHandleObserver = SubscribeableObserver<String?>(null)
@@ -119,10 +120,26 @@ open class NewLabel(
     private var prefWidth: Float = 0f
     private var prefHeight: Float = 0f
 
+    private val shaderPromise: Promise<BetterShader> by lazy {
+        FortyFive.resourceManager.request(this, FortyFive.gameLifetime, "text_shader")
+    }
+
     private val shapeRenderer: ShapeRenderer by lazy {
         val renderer = ShapeRenderer()
         screen.addDisposable(renderer)
         renderer
+    }
+
+    private val fontGroups: List<FontGroup> by lazy {
+        FortyFive
+            .resourceManager
+            .resources
+            .filterIsInstance<FontResource>()
+            .groupBy { it.groupName }
+            .map { (groupName, fonts) ->
+                val variants = fonts.map { FontVariant(it.combinedHandle, it.size) }
+                FontGroup(groupName, variants)
+            }
     }
 
     var useShader: Boolean = true
@@ -183,9 +200,7 @@ open class NewLabel(
         }
         val currentFontHandle = fontGetter.currentResourceHandle ?: return
         validate()
-        val variant = FortyFive
-            .resourceManager
-            .fonts
+        val variant = fontGroups
             .flatMap { it.variants }
             .find { it.resourceHandle == currentFontHandle }
         requireNotNull(variant) { "no variant for font handle: '$currentFontHandle'" }
@@ -216,17 +231,17 @@ open class NewLabel(
     private fun paramsChanged() {
         invalidateHierarchy()
         val fontGroup = fontGroup ?: return
-        val group = FortyFive.resourceManager.fonts.find { it.name == fontGroup }
+        val group = fontGroups.find { it.name == fontGroup }
         requireNotNull(group) { "unknown font group: '$fontGroup'" }
         require(group.variants.isNotEmpty()) { "font '$fontGroup' has no variants" }
         fontHandle = overrideFontHandle ?: findBestVariant(group).resourceHandle
     }
 
-    private fun findBestVariant(group: ResourceManager.FontGroup): ResourceManager.FontVariant {
+    private fun findBestVariant(group: FontGroup): FontVariant {
         val fontSize = fontSize
         val pixelRatio = screen.viewport.screenWidth / screen.viewport.worldWidth
         val pixelSize = fontSize * pixelRatio
-        var bestCandidate: ResourceManager.FontVariant = group.variants.first()
+        var bestCandidate: FontVariant = group.variants.first()
         val biggerFontBias = 0
         val best = group
             .variants
@@ -258,9 +273,7 @@ open class NewLabel(
 
     override fun layout() {
         bitmapFont?.let { font ->
-            val variant = FortyFive
-                .resourceManager
-                .fonts
+            val variant = fontGroups
                 .flatMap { it.variants }
                 .find { it.resourceHandle == fontHandle }
             requireNotNull(variant) { "no variant for font handle: '$fontHandle'" }
@@ -280,14 +293,8 @@ open class NewLabel(
     override fun getPrefWidth(): Float = prefWidth
     override fun getPrefHeight(): Float = prefHeight
 
-
-    companion object : ResourceBorrower {
-
-        val shaderPromise: Promise<BetterShader> by lazy {
-            FortyFive.resourceManager.request(this, FortyFive.gameLifetime, "text_shader")
-        }
-
-    }
+    data class FontVariant(val resourceHandle: ResourceHandle, val size: Int)
+    data class FontGroup(val name: String, val variants: List<FontVariant>)
 
 }
 

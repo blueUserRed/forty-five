@@ -41,10 +41,12 @@ import com.microwavestudios.fortyfive.screen.actors.AnimatedActor
 import com.microwavestudios.fortyfive.screen.actors.CustomGroup
 import com.microwavestudios.fortyfive.screen.actors.KotlinStyledActor
 import com.microwavestudios.fortyfive.screen.actors.OffSettable
+import com.microwavestudios.fortyfive.screen.actors.OnLayoutActor
 import com.microwavestudios.fortyfive.screen.commonComponents.DetailWidget
 import com.microwavestudios.fortyfive.screen.actors.PositionType
 import com.microwavestudios.fortyfive.screen.actors.PropertyAction
 import com.microwavestudios.fortyfive.screen.actors.ZIndexActor
+import com.microwavestudios.fortyfive.screen.actors.ZIndexGroup
 import com.microwavestudios.fortyfive.utils.*
 import onj.builder.buildOnjObject
 import onj.value.*
@@ -190,9 +192,8 @@ class Card(
     val inGame: Boolean
         get() = game != null
 
-    private val _effects: MutableList<Effect> = effects.toMutableList()
     val effects: List<Effect>
-        get() = _effects
+        field: MutableList<Effect> = effects.toMutableList()
 
     var isRotten: Boolean = false
         private set
@@ -255,7 +256,7 @@ class Card(
         private set
 
     var isMarked: Boolean
-        set(value) {
+        private set(value) {
             presentation.isMarked = value
         }
         get() = presentation.isMarked
@@ -301,10 +302,13 @@ class Card(
         include(controller.destroyCardTimeline(this@Card, replaceBy))
     }
 
+    fun beforeZoneChange(newZone: Zone, controller: GameController) {
+        if (presentation.inTriggerPosition) presentation.skipAnimateBack()
+    }
+
     fun changeZone(newZone: Zone, controller: GameController) {
         val oldZone = zone
         zone = newZone
-        if (presentation.inTriggerPosition) presentation.skipAnimateBack()
         if (newZone == Zone.REVOLVER) {
             enteredInSlot = controller.slotOfCard(this)!!
             enteredOnTurn = controller.turnCounter
@@ -323,6 +327,9 @@ class Card(
         if (oldZone == Zone.REVOLVER) {
             rotationCounter = 0
             fullRotationCounter = 0
+        }
+        if (newZone != Zone.HAND && newZone != Zone.REVOLVER) {
+            isMarked = false
         }
     }
 
@@ -347,6 +354,13 @@ class Card(
             somethingChanged = true
         }
         return somethingChanged
+    }
+
+    fun mark(controller: GameController): Timeline = Timeline.later {
+        val position = presentation.position()
+        include(presentation.animateToTriggerPosition(controller, false, false))
+        action { isMarked = true }
+        include(presentation.animateBack(controller, position))
     }
 
     private fun checkTemporaryBehaviours(): Boolean {
@@ -400,13 +414,21 @@ class Card(
         }
     }
 
+    fun clearEffects() {
+        effects.clear()
+    }
+
+    fun addEffects(toAdd: List<Effect>) {
+        effects.addAll(toAdd)
+    }
+
     fun addBehaviour(behaviour: BulletBehaviour) {
         if (behaviour in behaviours) return
         require(behaviour.supportsBeingAddedLater || !inGame) {
             "can't add behaviour $behaviour after initialization of card"
         }
         behaviours[behaviour] = true to mutableListOf()
-        behaviour.additionalEffects()?.let { _effects.addAll(it) }
+        behaviour.additionalEffects()?.let { effects.addAll(it) }
         behaviour.init(this)
     }
 
@@ -420,13 +442,16 @@ class Card(
             conditions.add(condition)
             return
         }
-        behaviours[behaviour] = true to mutableListOf(condition)
-        behaviour.additionalEffects()?.let { _effects.addAll(it) }
+        behaviours[behaviour] = false to mutableListOf(condition)
+        behaviour.additionalEffects()?.let { effects.addAll(it) }
         behaviour.init(this)
     }
 
     fun curDamage(controller: GameController): Int = damageModifiers
-        .filter { (_, modifier) -> modifier.data.activeChecker(controller, this, modifier.data) }
+        .filter { (_, modifier) ->
+            modifier.data.activeChecker(controller, this, modifier.data) &&
+                    modifier.data.validityChecker(controller, this, modifier.data)
+        }
         .sortedBy { it.first }
         .fold(baseDamage) { acc, (_, modifier) -> ((acc + modifier.damage) * modifier.damageMultiplier).toInt() }
         .coerceAtLeast(0)
@@ -494,10 +519,7 @@ class Card(
                 return@action
             }
             if (isPersistent) return@action
-            damageModifiers.removeIf { !it.second.data.keepActive }
-            protectingModifiers.removeIf { !it.data.keepActive }
-            parryOnlyProtectingModifiers.removeIf { !it.data.keepActive }
-            modifiersChanged()
+            resetCard()
         }
         later {
             if (leaveInRevolver) return@later
@@ -509,6 +531,13 @@ class Card(
                 include(putCardInTheStack(this@Card, triggerInfo))
             }
         }
+    }
+
+    private fun resetCard() {
+        damageModifiers.removeIf { !it.second.data.keepActive }
+        protectingModifiers.removeIf { !it.data.keepActive }
+        parryOnlyProtectingModifiers.removeIf { !it.data.keepActive }
+        modifiersChanged()
     }
 
     fun afterDestroyed(
@@ -1096,7 +1125,7 @@ class CardActor(
     override val screen: RenderableScreen,
     val enableHoverDetails: Boolean // TODO: fix
 ) : Widget(), ZIndexActor, InputActor by InputActorImpl(), Selectable<CardActor>, ActorWithDragFeatures,
-    OffSettable, Disposable, ResourceBorrower, KotlinStyledActor, DropShadowActor, AnimatedActor {
+    OffSettable, Disposable, ResourceBorrower, KotlinStyledActor, DropShadowActor, AnimatedActor, OnLayoutActor {
 
     override var detailWidget: DetailWidget? = DetailWidget.ComplexBigDetailActor(
         screen,
@@ -1136,11 +1165,17 @@ class CardActor(
     override val reusableInputActor: Boolean = true
 
     private var inDestroyAnim: Boolean = false
-    private var spawnAnimStart: Long = 0L
-    private var spawnAnimDuration: Int = 0
-    private var reverseSpawnAnim: Boolean = false
+    private var spawnAnimPercent: Float = -1f
 
     override var dropShadow: DropShadow? = null
+
+    var dropShadowEnabled: Boolean = true
+        set(value) {
+            field = value
+            if (!value) dropShadow = null
+        }
+
+    private val onLayout: MutableList<() -> Unit> = mutableListOf()
 
     private val _lifetime: EndableLifetime = EndableLifetime()
     val lifetime: Lifetime
@@ -1161,6 +1196,9 @@ class CardActor(
     private var prevPosition: Vector2? = null
 
     private var selectionPromise: Promise<CardActor>? = null
+
+    val inSelectionMode: Boolean
+        get() = selectionPromise != null
 
     private var rotationOnSelectionEnter: Float = 0f
     private val selectionAnimation: AnimatedActor.AnimationController =
@@ -1240,6 +1278,7 @@ class CardActor(
             return
         }
         if (
+            dropShadowEnabled &&
             (!card.inGame || card.inZone(Zone.REVOLVER)) &&
             (dropShadow == null || dropShadow == defaultFocusDropShadow)
         ) {
@@ -1256,6 +1295,7 @@ class CardActor(
             return
         }
         if (
+            dropShadowEnabled &&
             (!card.inGame || card.inZone(Zone.REVOLVER)) &&
             (dropShadow == null || dropShadow == defaultFocusDropShadow)
         ) {
@@ -1297,7 +1337,7 @@ class CardActor(
     private fun setupShader(batch: Batch): Boolean {
         val shaderPromise = when {
             inDestroyAnim -> destroyShader
-            spawnAnimStart != 0L -> spawnShader
+            spawnAnimPercent != -1f -> spawnShader
             isGrayScale -> grayScaleShader
             else -> return false
         }
@@ -1307,11 +1347,8 @@ class CardActor(
         shader.shader.bind()
         shader.prepare(screen)
         batch.shader = shader.shader
-        if (spawnAnimStart != 0L) {
-            val time = TimeUtils.millis()
-            var percent = (time - spawnAnimStart).toFloat() / spawnAnimDuration.toFloat()
-            if (reverseSpawnAnim) percent = 1f - percent
-            shader.shader.setUniformf("u_progress", percent)
+        if (spawnAnimPercent != -1f) {
+            shader.shader.setUniformf("u_progress", spawnAnimPercent)
         }
         return true
     }
@@ -1355,14 +1392,18 @@ class CardActor(
         batch.flush()
         if (isShaderSetup) batch.shader = null
         if (!isMarked) return
+        val markedSymbolSize = textureSize * 0.7f
+        if (spawnAnimPercent != -1f) batch.color.a = parentAlpha * spawnAnimPercent
         markedSymbol.getOrNull()?.draw(
             batch,
-            x + drawOffsetX, y + drawOffsetY,
-            textureSize / 2, textureSize / 2,
-            textureSize, textureSize,
+            x + drawOffsetX + textureSize / 2 - markedSymbolSize / 2,
+            y + drawOffsetY + textureSize / 2 - markedSymbolSize / 2,
+            markedSymbolSize / 2, markedSymbolSize / 2,
+            markedSymbolSize, markedSymbolSize,
             scaleX, scaleY,
             rotation
         )
+        batch.color.a = 1f
     }
 
     override fun dispose() {
@@ -1390,16 +1431,18 @@ class CardActor(
         action { inDestroyAnim = false }
     }
 
-    fun spawnAnimation(reverse: Boolean = false): Timeline = Timeline.timeline {
+    fun spawnAnimation(reverse: Boolean = false): Timeline = Timeline.later {
         val duration = 300
-        action {
-            spawnAnimStart = TimeUtils.millis()
-            spawnAnimDuration = duration
-            reverseSpawnAnim = reverse
+        val spawnAnimStart = TimeUtils.millis()
+        delayUntil {
+            val time = TimeUtils.millis()
+            var percent = (time - spawnAnimStart).toFloat() / duration.toFloat()
+            if (reverse) percent = 1f - percent
+            spawnAnimPercent = percent
+            time >= spawnAnimStart + duration
         }
-        delay(duration)
         action {
-            spawnAnimStart = 0
+            spawnAnimPercent = -1f
         }
     }
 
@@ -1489,11 +1532,7 @@ class CardActor(
             removeAction(moveAction)
             removeAction(scaleAction)
             inTriggerPosition = false
-            if (card.inZone(Zone.REVOLVER)) {
-                // TODO: uggglyyyyyyyyyy
-                fixedZIndex = NewRevolver.cardZIndex
-                (controller.revolver.forceGetActor() as? CustomGroup)?.resortZIndices()
-            }
+            (parent as? ZIndexGroup)?.resortZIndices()
         }
     }
 
@@ -1532,6 +1571,15 @@ class CardActor(
         texts.addAll(DetailDescriptionHandler.extractAllExtraDescriptions(allHoverTexts))
         texts.addAll(card.getAdditionalHoverDescriptions().filter { it.isNotBlank() })
         texts
+    }
+
+    override fun onLayout(callback: () -> Unit) {
+        onLayout.add(callback)
+    }
+
+    override fun layout() {
+        onLayout.forEach { it() }
+        super.layout()
     }
 
     companion object {

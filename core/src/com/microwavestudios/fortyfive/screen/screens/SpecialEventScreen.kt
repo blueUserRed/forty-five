@@ -70,7 +70,7 @@ class SpecialEventScreen : ScreenCreator() {
             heightByAspectRatio(1.4164)
 
             centerX()
-            centerY(offset = -50f)
+            centerY()
 
             flexDirection = FlexDirection.COLUMN
             horizontalAlign = CustomAlign.CENTER
@@ -85,7 +85,7 @@ class SpecialEventScreen : ScreenCreator() {
 
             verticalSpacer(50f)
 
-            advancedText("roadgeek", Colors.Black, 30) {
+            advancedText("roadgeek", Colors.Black, 25) {
                 relativeWidth(80f)
                 syncHeight()
                 setRawText(event.description, DetailDescriptionHandler.allTextEffects)
@@ -110,7 +110,10 @@ class SpecialEventScreen : ScreenCreator() {
         addDefaultOverlays(worldWidth, worldHeight, EventPipeline(), hasBackpack = true)
     }
 
-    private fun CustomBox.eventOption(text: String, actions: List<SpecialEventAction>) = box {
+    private fun CustomBox.eventOption(
+        text: String,
+        actions: List<SpecialEventAction>
+    ) = box(backgroundHints = arrayOf("white_texture", "grey_texture")) {
         relativeWidth(80f)
         syncHeight()
         focusBackgrounds("white_texture", "grey_texture")

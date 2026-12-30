@@ -25,6 +25,7 @@ import onj.value.*
 import kotlin.math.floor
 import kotlin.reflect.KClass
 
+// TODO: better error messages for null pointers
 @Suppress("unused") // variables and functions are read via reflection
 @OnjNamespace
 object GameNamespace {
@@ -37,6 +38,7 @@ object GameNamespace {
         "EffectValue" to OnjEffectValue::class,
         "CardModifierPredicate" to OnjCardModifierPredicate::class,
         "CardPredicate" to OnjCardPredicate::class,
+        "CardRef" to OnjCardRef::class,
         "Zone" to OnjZone::class,
         "Trigger" to OnjTrigger::class,
         "VariableTextureSelector" to OnjVariableTextureSelector::class,
@@ -64,9 +66,6 @@ object GameNamespace {
                 controller.revolver.getCardInSlot(5 - 2)?.curDamage(controller) ?: 0
             }
             "amountOfCardsDrawn" with OnjEffectValue { _, _, triggerValue, _ -> triggerValue!!.amountOfCardsDrawn }
-            "sourceCardDamage" with OnjEffectValue { controller, _, triggerInformation, _ ->
-                triggerInformation!!.sourceCard!!.curDamage(controller)
-            }
             "uniqueCardsInTheStack" with OnjEffectValue { controller, _, _, _ ->
                 controller
                     .cardStack
@@ -559,15 +558,17 @@ object GameNamespace {
         )
     )
 
-    @RegisterOnjFunction(schema = "use Game; params: [Behaviour, BulletSelector, CardPredicate]")
-    fun addTemporaryBehaviourLimitBySourceBullet(
+    @RegisterOnjFunction(schema = "use Game; params: [Behaviour, BulletSelector, CardPredicate, CardPredicate]")
+    fun addTemporaryBehaviour(
         behaviour: OnjBulletBehaviour,
         targetSelector: OnjBulletSelector,
-        sourceCardPredicate: OnjCardPredicate
+        sourceCardPredicate: OnjCardPredicate,
+        targetCardPredicate: OnjCardPredicate,
     ): OnjEffect = OnjEffect(Effect.AddTemporaryBehaviour(
         behaviour.value,
         targetSelector.value,
         sourceCardPredicate.value,
+        targetCardPredicate.value,
         EffectData()
     ))
 
@@ -831,6 +832,9 @@ object GameNamespace {
     @RegisterOnjFunction(schema = "params: []")
     fun inHomeSlot() = OnjCardPredicate(CardPredicate.inHomeSlot())
 
+    @RegisterOnjFunction(schema = "params: []")
+    fun isMarked() = OnjCardPredicate(CardPredicate.isMarked())
+
     @RegisterOnjFunction(schema = "params: [{...*}]", type = OnjFunctionType.CONVERSION)
     fun cardPredicate(value: OnjNamedObject): OnjCardPredicate {
         val predicate = GamePredicate.fromOnj(value)
@@ -877,6 +881,9 @@ object GameNamespace {
     @RegisterOnjFunction(schema = "use Game; params: [CardPredicate, CardPredicate]", type = OnjFunctionType.INFIX)
     fun or(first: OnjCardPredicate, second: OnjCardPredicate): OnjCardPredicate =
         OnjCardPredicate(CardPredicate.or(first.value, second.value))
+
+    @RegisterOnjFunction(schema = "params: []")
+    fun alwaysTrueCardPredicate(): OnjCardPredicate = OnjCardPredicate { _, _, _ -> true }
 
     //////////////////////////////////////////////////////////////////////////////////
     // Bullet Selectors
@@ -951,15 +958,9 @@ object GameNamespace {
         )
     }
 
-    @RegisterOnjFunction(schema = "use Game; params: [EffectValue, boolean]")
-    fun poisonImmunity(
-        turns: OnjEffectValue,
-        continueForever: OnjBoolean
-    ): OnjStatusEffect = OnjStatusEffect { controller, card, _ ->
-        PoisonImmunity(
-            getStatusEffectValue(turns, controller, card, 1),
-            continueForever.value
-        )
+    @RegisterOnjFunction(schema = "params: []")
+    fun poisonImmunity(): OnjStatusEffect = OnjStatusEffect { controller, card, _ ->
+        PoisonImmunity()
     }
 
     @RegisterOnjFunction(schema = "use Game; params: [EffectValue]")
@@ -1058,6 +1059,29 @@ object GameNamespace {
         DeterringAura()
     }
 
+    @RegisterOnjFunction(schema = "params: []")
+    fun hawkeye(): OnjStatusEffect = OnjStatusEffect { _, _, _ ->
+        Hawkeye()
+    }
+
+    @RegisterOnjFunction(schema = "params: []")
+    fun ethereal(): OnjStatusEffect = OnjStatusEffect { _, _, _ ->
+        Ethereal()
+    }
+
+    @RegisterOnjFunction(schema = "use Game; params: [EffectValue]")
+    fun defiant(amount: OnjEffectValue): OnjStatusEffect = OnjStatusEffect { controller, card, skipFirstRotation ->
+        Defiant(getStatusEffectValue(amount, controller, card, 1))
+    }
+
+    @RegisterOnjFunction(schema = "use Game; params: [EffectValue, EffectValue]")
+    fun fatigue(damage: OnjEffectValue, turns: OnjEffectValue): OnjStatusEffect = OnjStatusEffect { controller, card, skipFirstRotation ->
+        Fatigue(
+            getStatusEffectValue(damage, controller, card, 1),
+            getStatusEffectValue(turns, controller, card, 1),
+        )
+    }
+
     //////////////////////////////////////////////////////////////////////////////////
     // Enemy Action Values
     //////////////////////////////////////////////////////////////////////////////////
@@ -1099,6 +1123,40 @@ object GameNamespace {
         lhs.value(enemy, controller) > rhs.value(enemy, controller)
     }
 
+    @RegisterOnjFunction(schema = "use Game; params: [EnemyActionValue, EnemyActionValue]", type = OnjFunctionType.INFIX)
+    fun atLeast(lhs: OnjEnemyActionValue, rhs: OnjEnemyActionValue) = OnjEnemyPredicate { enemy, controller ->
+        lhs.value(enemy, controller) >= rhs.value(enemy, controller)
+    }
+
+    @RegisterOnjFunction(schema = "params: []")
+    fun enemyAlone() = OnjEnemyPredicate { _, controller ->
+        controller.allEnemies.size == 1
+    }
+
+    @RegisterOnjFunction(schema = "params: []")
+    fun enemyNotAlone() = OnjEnemyPredicate { _, controller ->
+        controller.allEnemies.size > 1
+    }
+
+    @RegisterOnjFunction(schema = "params: [int, int]")
+    fun actionCycle(cycle: OnjInt, position: OnjInt) = OnjEnemyPredicate { _, controller ->
+        val turn = controller.turnCounter
+        (turn % cycle.value.toInt()) == position.value.toInt() - 1
+    }
+
+    @RegisterOnjFunction(schema = "use Game; params: [EnemyPredicate, EnemyActionValue, EnemyActionValue]")
+    fun `if`(
+        predicate: OnjEnemyPredicate,
+        then: OnjEnemyActionValue,
+        `else`: OnjEnemyActionValue
+    ): OnjEnemyActionValue = OnjEnemyActionValue { enemy, controller ->
+        if (predicate.value(enemy, controller)) {
+            then.value(enemy, controller)
+        } else {
+            `else`.value(enemy, controller)
+        }
+    }
+
     //////////////////////////////////////////////////////////////////////////////////
     // Enemy Actions
     //////////////////////////////////////////////////////////////////////////////////
@@ -1138,8 +1196,8 @@ object GameNamespace {
     )
 
     @RegisterOnjFunction(schema = "use Game; params: [StatusEffect]")
-    fun action_passiveEffect(statusEffect: OnjStatusEffect): OnjEnemyAction = OnjEnemyAction(
-        EnemyAction.PassiveAction(statusEffect.value, null)
+    fun action_giveEffectSelf(statusEffect: OnjStatusEffect): OnjEnemyAction = OnjEnemyAction(
+        EnemyAction.GiveEffectSelf(statusEffect.value, null)
     )
 
     @RegisterOnjFunction(schema = "use Game; params: [StatusEffect]")
@@ -1160,6 +1218,21 @@ object GameNamespace {
     @RegisterOnjFunction(schema = "params: []")
     fun action_withoutAHeart(): OnjEnemyAction = OnjEnemyAction(
         EnemyAction.WithoutAHeart(null)
+    )
+
+    @RegisterOnjFunction(schema = "params: [int]")
+    fun action_targetMarked(amount: OnjInt): OnjEnemyAction = OnjEnemyAction(
+        EnemyAction.TargetMarked(amount.value.toInt(), null)
+    )
+
+    @RegisterOnjFunction(schema = "params: []")
+    fun action_targetEliminated(): OnjEnemyAction = OnjEnemyAction(
+        EnemyAction.TargetEliminated(null)
+    )
+
+    @RegisterOnjFunction(schema = "params: [int]")
+    fun action_moonBlessing(healAmount: OnjInt): OnjEnemyAction = OnjEnemyAction(
+        EnemyAction.MoonBlessing(healAmount.value.toInt(), null)
     )
 
     //////////////////////////////////////////////////////////////////////////////////
@@ -1253,7 +1326,7 @@ object GameNamespace {
     }
 
     @RegisterOnjFunction(schema = "params: []")
-    fun  poisonNumberOfTargetedEnemy(): OnjEffectValue = OnjEffectValue { controller, _, _, _ ->
+    fun poisonNumberOfTargetedEnemy(): OnjEffectValue = OnjEffectValue { controller, _, _, _ ->
         controller.targetedEnemy().statusEffects.findInstance<Poison>()?.damage ?: 0
     }
 
@@ -1276,10 +1349,43 @@ object GameNamespace {
         count
     }
 
+    @RegisterOnjFunction(schema = "use Game; params: [CardPredicate]")
+    fun sumDamageValues(predicate: OnjCardPredicate): OnjEffectValue = OnjEffectValue { controller, card, triggerInformation, self ->
+        val p = predicate.value
+        var sum = 0
+        controller.allCards.forEach { cardToCheck ->
+            if (p.check(cardToCheck, controller, card)) sum += cardToCheck.curDamage(controller)
+        }
+        sum
+    }
+
     @RegisterOnjFunction(schema = "params: []")
     fun afterlifeSlotNumber(): OnjEffectValue = OnjEffectValue { controller, card, _, self ->
         val card = card ?: self ?: throw RuntimeException("afterlifeSlotNumber cant be used in this context; requires card")
         controller.afterlife.cards.indexOf(card)
+    }
+
+
+    //////////////////////////////////////////////////////////////////////////////////
+    // Card Refs
+    //////////////////////////////////////////////////////////////////////////////////
+
+    @RegisterOnjFunction(schema = "params: []")
+    fun destroyedCardRef(): OnjCardRef = OnjCardRef { _, _, info -> info!!.destroyedCard!! }
+
+    @RegisterOnjFunction(schema = "use Game; params: [CardRef]", type = OnjFunctionType.CONVERSION)
+    fun damage(cardRef: OnjCardRef): OnjEffectValue = OnjEffectValue { controller, card, triggerInfo, self ->
+        cardRef.value(controller, self, triggerInfo)!!.curDamage(controller)
+    }
+
+    @RegisterOnjFunction(schema = "use Game; params: [CardRef]", type = OnjFunctionType.CONVERSION)
+    fun damageOrZero(cardRef: OnjCardRef): OnjEffectValue = OnjEffectValue { controller, card, triggerInfo, self ->
+        cardRef.value(controller, self, triggerInfo)?.curDamage(controller) ?: 0
+    }
+
+    @RegisterOnjFunction(schema = "use Game; params: [CardPredicate]", type = OnjFunctionType.CONVERSION)
+    fun first(predicate: OnjCardPredicate): OnjCardRef = OnjCardRef { controller, self, triggerInfo ->
+        controller.allCards.find { predicate.value.check(it, controller, self) }
     }
 
     //////////////////////////////////////////////////////////////////////////////////
@@ -1369,6 +1475,16 @@ class OnjEffectValue(
 
     override fun stringify(info: ToStringInformation) {
         info.builder.append("'--effect-value--'")
+    }
+}
+
+class OnjCardRef(
+    override val value: (controller: GameController, self: Card?, triggerInfo: TriggerInformation?) -> Card?
+) : OnjValue() {
+
+
+    override fun stringify(info: ToStringInformation) {
+        info.builder.append("'--card-ref--'")
     }
 }
 

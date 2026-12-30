@@ -7,13 +7,13 @@ import com.badlogic.gdx.controllers.ControllerAdapter
 import com.badlogic.gdx.controllers.Controllers
 import com.badlogic.gdx.graphics.glutils.ShaderProgram
 import com.badlogic.gdx.utils.TimeUtils
+import com.microwavestudios.fortyfive.audio.AudioInterface
+import com.microwavestudios.fortyfive.audio.AudioThread
+import com.microwavestudios.fortyfive.audio.AudioThreadMessage
 import com.microwavestudios.fortyfive.config.ConfigFileManager
 import com.microwavestudios.fortyfive.game.*
 import com.microwavestudios.fortyfive.game.card.CardTextureManager
-import com.microwavestudios.fortyfive.game.controller.EncounterContext
 import com.microwavestudios.fortyfive.map.DetailMap
-import com.microwavestudios.fortyfive.map.events.specialevent.SpecialEvent
-import com.microwavestudios.fortyfive.map.events.specialevent.SpecialEventActions
 import com.microwavestudios.fortyfive.map.events.specialevent.SpecialEventFactory
 import com.microwavestudios.fortyfive.onjNamespaces.GameNamespace
 import com.microwavestudios.fortyfive.onjNamespaces.CommonNamespace
@@ -22,14 +22,15 @@ import com.microwavestudios.fortyfive.oven.BakeTask
 import com.microwavestudios.fortyfive.oven.Oven
 import com.microwavestudios.fortyfive.plugin.PluginManager
 import com.microwavestudios.fortyfive.profile.GlobalSave
+import com.microwavestudios.fortyfive.profile.IGlobalSave
 import com.microwavestudios.fortyfive.profile.IProfileManager
 import com.microwavestudios.fortyfive.profile.ProfileManager
 import com.microwavestudios.fortyfive.rendering.RenderPipeline
 import com.microwavestudios.fortyfive.resources.ResourceManager
-import com.microwavestudios.fortyfive.run.Encounter
-import com.microwavestudios.fortyfive.screen.ISoundPlayer
+import com.microwavestudios.fortyfive.audio.ISoundPlayer
+import com.microwavestudios.fortyfive.audio.NewSoundPlayer
+import com.microwavestudios.fortyfive.screen.InputProcessorProvider
 import com.microwavestudios.fortyfive.screen.ScreenManager
-import com.microwavestudios.fortyfive.screen.SoundPlayer
 import com.microwavestudios.fortyfive.screen.RenderableScreen
 import com.microwavestudios.fortyfive.screen.actors.DebugActorImpl
 import com.microwavestudios.fortyfive.screen.screens.*
@@ -38,7 +39,6 @@ import com.microwavestudios.fortyfive.utils.*
 import onj.customization.OnjConfig
 import java.io.File
 import java.util.concurrent.ConcurrentHashMap
-import kotlin.math.min
 import kotlin.system.measureTimeMillis
 
 object FortyFive : Game() {
@@ -49,37 +49,51 @@ object FortyFive : Game() {
 
 
     /** see [CardTextureManager] */
-    val cardTextureManager = CardTextureManager()
+    var cardTextureManager = CardTextureManager()
+        private set
 
     /** see [ServiceThread] */
-    val serviceThread = ServiceThread()
-
-    /** see [SoundPlayer] */
-    var soundPlayer: ISoundPlayer = SoundPlayer()
+    var serviceThread = ServiceThread()
         private set
 
     /** see [FortyFiveLogger] */
-    val logger = FortyFiveLogger()
+    var logger = FortyFiveLogger()
+        private set
 
     /** see [ResourceManager] */
-    val resourceManager = ResourceManager()
+    var resourceManager = ResourceManager()
+        private set
 
     var profileManager: IProfileManager = ProfileManager()
         private set
 
     /** see [ScreenManager] */
-    val screenManager = ScreenManager(TitleScreen, null)
+    var screenManager = ScreenManager(TitleScreen, null)
+        private set
 
-    val globalSave = GlobalSave()
+    var globalSave: IGlobalSave = GlobalSave()
+        private set
 
-    val pluginManager = PluginManager()
+    var pluginManager = PluginManager()
+        private set
+
+    /** allows defining alternative input processors. Useful for testing */
+    var inputProcessorProvider: InputProcessorProvider = InputProcessorProvider.default
+        private set
 
 
-    private val _lifetime: EndableLifetime = EndableLifetime()
+    private var _lifetime: EndableLifetime = EndableLifetime()
     val gameLifetime: Lifetime
         get() = _lifetime
 
     lateinit var steamHandler: SteamHandler
+        private set
+
+    lateinit var audioThread: AudioThread
+        private set
+
+    /** see [ISoundPlayer] */
+    lateinit var soundPlayer: ISoundPlayer
         private set
 
     var currentRenderPipeline: RenderPipeline? = null
@@ -88,7 +102,10 @@ object FortyFive : Game() {
     var currentScreen: RenderableScreen? = null
 
     var cleanExit: Boolean = true
+
+    // set by Launcher
     lateinit var appArguments: AppArguments
+    lateinit var audioInterface: AudioInterface
 
     private val mainThreadTasks: ConcurrentHashMap<() -> Any?, Promise<*>> = ConcurrentHashMap()
 
@@ -97,9 +114,25 @@ object FortyFive : Game() {
 
     private val timedCallbacks: MutableMap<() -> Unit, Long> = mutableMapOf()
 
+    private val controllerListener = object : ControllerAdapter() {
+
+        override fun connected(controller: Controller?) {
+            controller?.let {
+                currentScreen?.inputManager?.controllerConnected(it)
+            }
+        }
+
+        override fun disconnected(controller: Controller?) {
+            controller?.let {
+                currentScreen?.inputManager?.controllerDisconnected(it)
+            }
+        }
+    }
+
+
     override fun create() {
-        init()
-        pluginManager.start()
+        initControllers()
+        pluginManager.startListeners()
 
         if (appArguments.bakeRun) {
             Oven().bake(appArguments.bakeTasks)
@@ -121,31 +154,7 @@ object FortyFive : Game() {
     }
 
     fun toMap() {
-        val context = object : EncounterContext {
-
-            override val encounter: Encounter = Encounter(
-                enemiesGroups = listOf("The-Fangs", "Witch", "Pyro"),
-                encounterModifierNames = setOf("rain", "moist"),
-                forceCards = null,
-                forceConcreteEnemies = null,
-                shuffleCards = true,
-                unadjustedMajorDifficulty = 2,
-                majorDifficulty = 2,
-                minorDifficulty = 1f,
-                isHard = false,
-                difficultyScalingInfo = 0f,
-                special = false
-            )
-
-            override val isExtraction: Boolean = false
-
-            override fun completed() {
-            }
-        }
-
         screenManager.newBaseScreen(MapScreen, MapScreenContext.default)
-//        screenManager.appendScreen(EncounterScreen, context)
-
         screenManager.screenFinished()
     }
 
@@ -165,24 +174,28 @@ object FortyFive : Game() {
     }
 
     override fun render() {
+        val frameBudget = 1000 / 60
+        val time = TimeUtils.millis()
+
         screenManager.update()
-        val renderTime = measureTimeMillis {
-            pluginManager.onRender()
-            timedCallbacks.iterateRemoving { (callback, time), remove ->
-                if (TimeUtils.millis() < time) return@iterateRemoving
-                callback()
-                remove()
-            }
-            mainThreadTasks.forEach { (task, promise) ->
-                val result = task()
-                @Suppress("UNCHECKED_CAST")
-                (promise as Promise<Any?>).resolve(result)
-                mainThreadTasks.remove(task)
-            }
-            currentScreen?.update(Gdx.graphics.deltaTime)
-            currentRenderPipeline?.render(Gdx.graphics.deltaTime)
+        pluginManager.renderListeners()
+        timedCallbacks.iterateRemoving { (callback, time), remove ->
+            if (TimeUtils.millis() < time) return@iterateRemoving
+            callback()
+            remove()
         }
-        renderTimes[(renderCounter % renderTimes.size).toInt()] = renderTime.toInt()
+        mainThreadTasks.forEach { (task, promise) ->
+            val now = TimeUtils.millis()
+            if (now - time >= frameBudget) return@forEach
+            val result = task()
+            @Suppress("UNCHECKED_CAST")
+            (promise as Promise<Any?>).resolve(result)
+            mainThreadTasks.remove(task)
+        }
+        currentScreen?.update(Gdx.graphics.deltaTime)
+        currentRenderPipeline?.render(Gdx.graphics.deltaTime)
+
+        renderTimes[(renderCounter % renderTimes.size).toInt()] = (TimeUtils.millis() - time).toInt()
         renderCounter++
     }
 
@@ -196,40 +209,63 @@ object FortyFive : Game() {
         currentRenderPipeline?.sizeChanged()
     }
 
-    fun initTest(mockSoundPlayer: ISoundPlayer, mockProfileManager: IProfileManager) {
+    fun reset() {
+        with(OnjConfig) {
+            deregisterNamespace("Common")
+            deregisterNamespace("Game")
+            deregisterNamespace("SpecialEvent")
+        }
+        cardTextureManager = CardTextureManager()
+        serviceThread = ServiceThread()
+        audioThread = AudioThread(audioInterface)
+        soundPlayer = NewSoundPlayer(audioThread)
+        logger = FortyFiveLogger()
+        resourceManager = ResourceManager()
+        profileManager = ProfileManager()
+        screenManager = ScreenManager(TitleScreen, null)
+        globalSave = GlobalSave()
+        pluginManager = PluginManager()
+        _lifetime = EndableLifetime()
+        steamHandler = SteamHandler()
+        currentRenderPipeline = null
+        currentScreen = null
+        screen = null
+        cleanExit = true
+        mainThreadTasks.clear()
+        timedCallbacks.clear()
+        if (Gdx.app != null) Controllers.removeListener(controllerListener)
+    }
+
+    fun overrideGlobalsForTest(
+        mockSoundPlayer: ISoundPlayer = soundPlayer,
+        mockProfileManager: IProfileManager = profileManager,
+        mockGlobalSave: IGlobalSave = globalSave,
+        inputProcessorProvider: InputProcessorProvider = InputProcessorProvider.default,
+    ) {
         soundPlayer = mockSoundPlayer
         profileManager = mockProfileManager
+        globalSave = mockGlobalSave
+        this.inputProcessorProvider = inputProcessorProvider
+    }
+
+    fun init() {
+        ShaderProgram.pedantic = false
         with(OnjConfig) {
             registerNamespace("Common", CommonNamespace)
             registerNamespace("Game", GameNamespace)
+            registerNamespace("SpecialEvent", SpecialEventNamespace)
         }
-        ConfigFileManager.init()
-        logger.init()
-        profileManager.init()
-        globalSave.readFromDisk()
-        pluginManager.init()
-        pluginManager.earlyInit()
-        soundPlayer.init()
-        SpecialEventFactory.init()
-        GraphicsConfig.init()
-    }
-
-    private fun init() {
-        ShaderProgram.pedantic = false
-        with(OnjConfig) {
-            if (getNamespace("Common") == null) registerNamespace("Common", CommonNamespace)
-            if (getNamespace("Game") == null) registerNamespace("Game", GameNamespace)
-            if (getNamespace("SpecialEvent") == null) registerNamespace("SpecialEvent", SpecialEventNamespace)
-        }
-        initControllers()
         ConfigFileManager.init()
         TemplateString.init()
         logger.init()
         profileManager.init()
         steamHandler = SteamHandler()
+        audioThread = AudioThread(audioInterface)
+        audioThread.start()
+        soundPlayer = NewSoundPlayer(audioThread)
         globalSave.readFromDisk()
         pluginManager.init()
-        pluginManager.earlyInit()
+        pluginManager.earlyInitListeners()
         soundPlayer.init()
         GraphicsConfig.init()
         SpecialEventFactory.init()
@@ -242,33 +278,22 @@ object FortyFive : Game() {
     }
 
     private fun initControllers() {
+        if (Gdx.app == null) return
         globalSave.currentControllerUid = Controllers.getControllers().firstOrNull()?.uniqueId
-        Controllers.addListener(object : ControllerAdapter() {
-
-            override fun connected(controller: Controller?) {
-                controller?.let {
-                    currentScreen?.inputManager?.controllerConnected(it)
-                }
-            }
-
-            override fun disconnected(controller: Controller?) {
-                controller?.let {
-                    currentScreen?.inputManager?.controllerDisconnected(it)
-                }
-            }
-        })
+        Controllers.addListener(controllerListener)
     }
 
     override fun dispose() {
         logger.debug(logTag, "game closing")
         DebugActorImpl.dumpActorsWithDebugWarnings()
-        pluginManager.onEnd()
+        pluginManager.endListeners()
         profileManager.currentProfile?.write()
         globalSave.write()
         _lifetime.die()
         soundPlayer.end()
         currentScreen?.dispose()
         currentRenderPipeline?.dispose()
+        audioThread.close()
         serviceThread.close()
         resourceManager.end()
         super.dispose()

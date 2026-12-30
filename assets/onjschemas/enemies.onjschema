@@ -1,19 +1,41 @@
 
 import "imports/game_predicates.onjschema" as _;
-import "imports/textEffectEmitterConfig.onjschema" as textEmitterConfig;
 
 use Common;
 use Game;
+
+$EnemyActionVariant {
+
+    $Normal {
+        weight: EnemyActionValue
+    }
+
+    $Hidden {
+        weight: EnemyActionValue
+    }
+
+    $DmgHybrid {
+        weight: EnemyActionValue,
+        min: int,
+        max: int,
+        isPiercing: boolean
+    }
+
+    $DmgCombo {
+        weight: EnemyActionValue,
+        min: int,
+        max: int,
+        isPiercing: boolean
+    }
+
+}
 
 var action = {
     weight: EnemyActionValue,
     action: EnemyAction?,
     maxExecutions?: int,
     selectionConditions?: EnemyPredicate[],
-    variants?: {
-        weight: int,
-        hidden?: boolean,
-    }[],
+    variants?: $EnemyActionVariant[],
     overrideTitle?: string,
     overrideDescription?: string,
     overrideIcon?: string,
@@ -25,7 +47,10 @@ var enemy = {
     title: string,
     baseHealth: int,
     texture: string,
+    inherentScale: float,
+    shadowScale: float,
     actions: action[],
+    passives?: StatusEffect[],
 };
 
 enemies: enemy[],

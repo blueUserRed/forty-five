@@ -5,6 +5,7 @@ import com.microwavestudios.fortyfive.FortyFive
 import com.microwavestudios.fortyfive.game.*
 import com.microwavestudios.fortyfive.game.controller.GameController
 import com.microwavestudios.fortyfive.game.controller.RevolverRotation
+import com.microwavestudios.fortyfive.onjNamespaces.OnjStatusEffect
 import com.microwavestudios.fortyfive.resources.ResourceHandle
 import com.microwavestudios.fortyfive.utils.*
 import onj.value.OnjArray
@@ -21,8 +22,11 @@ data class EnemyPrototype(
 
 class Enemy(
     val name: String,
+    val inherentScale: Float,
+    val shadowScale: Float,
     val drawableHandle: ResourceHandle,
     val health: Int,
+    val passives: List<StatusEffectCreator>,
     private val brain: EnemyBrain
 ) {
 
@@ -32,16 +36,22 @@ class Enemy(
 
     var actor: Actor? = null
 
+    private lateinit var overlay: EnemyOverlay
+
     /**
      * the current lives of this enemy
      */
     var currentHealth: Int = health
         private set(value) {
-            FortyFive.logger.debug(logTag, "enemy lives updated: new lives = $field ")
+            FortyFive.logger.debug(logTag, "enemy health updated: new health = $field ")
             val defeated = field > 0 && value <= 0
             field = max(value, -300)
             enemyEvents.fire(HealthChangedEvent)
-            if (defeated) enemyEvents.fire(EnemyDefeated)
+            if (defeated) {
+                enemyEvents.fire(EnemyDefeated)
+                nextEnemyAction = NextEnemyAction.None
+                enemyEvents.fire(EnemyActionChangedEvent(nextEnemyAction))
+            }
         }
 
     val isDefeated: Boolean
@@ -53,18 +63,30 @@ class Enemy(
             FortyFive.logger.debug(logTag, "enemy cover updated: new cover = $field")
         }
 
-    private val _statusEffects: MutableList<StatusEffect> = mutableListOf()
-
     val statusEffects: List<StatusEffect>
-        get() = _statusEffects
+        field: MutableList<StatusEffect> = mutableListOf()
 
     private var nextEnemyAction: NextEnemyAction = NextEnemyAction.None
+
+    fun setup(controller: GameController): Timeline = Timeline.timeline {
+        passives.forEach {
+            val effect = it(controller, null, false)
+            include(controller.tryApplyStatusEffectToEnemyTimeline(effect, this@Enemy))
+        }
+    }
+
+    fun setOverlay(overlay: EnemyOverlay) {
+        this.overlay = overlay
+    }
 
     fun chooseNewAction(
         controller: GameController,
         difficulty: Double,
     ) {
-        val action = brain.selectAction(this, controller, difficulty)
+        val selectedAction = brain.selectAction(this, controller, difficulty)
+        val action = controller
+            .encounterBehaviours
+            .fold(selectedAction) { acc, cur -> cur.modifyChosenEnemyAction(acc) }
         nextEnemyAction = action
         when (action) {
             is NextEnemyAction.ShownEnemyAction -> {
@@ -98,40 +120,40 @@ class Enemy(
     fun applyEffect(effect: StatusEffect, controller: GameController) {
         if (isDefeated) return
         FortyFive.logger.debug(logTag, "status effect $effect applied to enemy")
-        val effectToStack = _statusEffects.find { it.canStackWith(effect) }
+        val effectToStack = statusEffects.find { it.canStackWith(effect) }
         if (effectToStack != null) {
             FortyFive.logger.debug(logTag, "stacked with $effectToStack")
             effectToStack.stack(effect)
             return
         }
         effect.start(controller)
-        _statusEffects.add(effect)
+        statusEffects.add(effect)
         enemyEvents.fire(StatusEffectAdded(effect))
     }
 
-    fun executeStatusEffectsOnTurnBegin(): Timeline = _statusEffects
+    fun executeStatusEffectsOnTurnBegin(): Timeline = statusEffects
         .mapNotNull { it.executeOnTurnBegin(StatusEffectTarget.EnemyTarget(this)) }
         .collectTimeline()
 
-    fun executeStatusEffectsAfterTurn(): Timeline = _statusEffects
+    fun executeStatusEffectsAfterTurn(): Timeline = statusEffects
         .mapNotNull { it.executeOnEndTurn(StatusEffectTarget.EnemyTarget(this)) }
         .collectTimeline()
 
-    fun executeStatusEffectsAfterDamage(damage: Int): Timeline = _statusEffects
+    fun executeStatusEffectsAfterDamage(damage: Int): Timeline = statusEffects
         .mapNotNull { it.executeAfterDamage(damage, StatusEffectTarget.EnemyTarget(this)) }
         .collectTimeline()
 
-    fun executeStatusEffectsAfterRevolverRotation(rotation: RevolverRotation): Timeline = _statusEffects
+    fun executeStatusEffectsAfterRevolverRotation(rotation: RevolverRotation): Timeline = statusEffects
         .mapNotNull { it.executeAfterRotation(rotation, StatusEffectTarget.EnemyTarget(this)) }
         .collectTimeline()
 
-    fun executeStatusEffectsAfterShot(): Timeline = _statusEffects
+    fun executeStatusEffectsAfterShot(): Timeline = statusEffects
         .mapNotNull { it.executeAfterShot() }
         .collectTimeline()
 
     fun checkStatusEffectValidity(): List<StatusEffect> {
-        val toRemove = _statusEffects.filter { !it.isStillValid() }
-        _statusEffects.removeAll(toRemove)
+        val toRemove = statusEffects.filter { !it.isStillValid() }
+        statusEffects.removeAll(toRemove)
         toRemove.forEach { enemyEvents.fire(StatusEffectRemoved(it)) }
         return toRemove
     }
@@ -140,7 +162,7 @@ class Enemy(
      * dont use directly; use [GameController.removeEnemyStatusEffect]
      */
     fun removeStatusEffect(effect: StatusEffect) {
-        val removed = _statusEffects.remove(effect)
+        val removed = statusEffects.remove(effect)
         if (!removed) return
         enemyEvents.fire(StatusEffectRemoved(effect))
     }
@@ -149,6 +171,16 @@ class Enemy(
         action {
             currentCover += amount
         }
+    }
+
+    /**
+     * use via [GameController.healEnemy]
+     */
+    fun heal(amount: Int): Timeline = Timeline.later {
+        require(amount > 0) { "heal amount must be positive" }
+        if (isDefeated) return@later
+        currentHealth += amount
+        include(overlay.healAnimationTimeline())
     }
 
     /**
@@ -186,10 +218,14 @@ class Enemy(
 
         later {
             if (!wasDefeated) return@later
-            _statusEffects
+            statusEffects
                 .mapNotNull { it.onEnemyDeath(StatusEffectTarget.EnemyTarget(this@Enemy)) }
                 .collectTimeline()
                 .let { include(it) }
+            action {
+                val statusEffects = statusEffects.toMutableList()
+                statusEffects.forEach { removeStatusEffect(it) }
+            }
         }
     }
 
@@ -222,8 +258,14 @@ class Enemy(
             val drawableHandle = onj.get<String>("texture")
             val enemy = Enemy(
                 onj.get<String>("name"),
+                onj.get<Double>("inherentScale").toFloat(),
+                onj.get<Double>("shadowScale").toFloat(),
                 drawableHandle,
                 health,
+                onj.getOr<OnjArray?>("passives", null)?.value?.map { creator ->
+                    creator as OnjStatusEffect
+                    creator.value
+                } ?: listOf(),
                 EnemyBrain.fromOnj(onj)
             )
             return enemy

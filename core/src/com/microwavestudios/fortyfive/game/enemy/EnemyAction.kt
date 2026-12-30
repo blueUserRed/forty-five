@@ -1,5 +1,6 @@
 package com.microwavestudios.fortyfive.game.enemy
 
+import com.badlogic.gdx.scenes.scene2d.Touchable
 import com.microwavestudios.fortyfive.game.BurningPlayer
 import com.microwavestudios.fortyfive.game.Poison
 import com.microwavestudios.fortyfive.game.StatusEffect
@@ -10,8 +11,14 @@ import com.microwavestudios.fortyfive.game.card.Card
 import com.microwavestudios.fortyfive.game.card.CardDamageModifier
 import com.microwavestudios.fortyfive.game.card.CardModifierData
 import com.microwavestudios.fortyfive.game.card.CardType
+import com.microwavestudios.fortyfive.game.card.DetailDescriptionHandler
+import com.microwavestudios.fortyfive.game.controller.GameControllerImpl.Zone
 import com.microwavestudios.fortyfive.game.controller.RevolverRotation
 import com.microwavestudios.fortyfive.resources.ResourceHandle
+import com.microwavestudios.fortyfive.screen.actors.CustomAlign
+import com.microwavestudios.fortyfive.screen.actors.CustomBox
+import com.microwavestudios.fortyfive.screen.actors.FlexDirection
+import com.microwavestudios.fortyfive.screen.screenBuilder.ScreenCreator
 import com.microwavestudios.fortyfive.utils.*
 
 abstract class EnemyAction(protected val data: EnemyActionData?) {
@@ -21,7 +28,10 @@ abstract class EnemyAction(protected val data: EnemyActionData?) {
     abstract val defaultIcon: ResourceHandle
     open val defaultSecondaryIcon: ResourceHandle? = null
 
+    open val hasIndicatorText: Boolean = true
     abstract val indicatorText: String
+
+    open val isSpecial: Boolean = true
 
     val title: String
         get() = data?.overrideTitle ?: defaultTitle
@@ -71,6 +81,61 @@ abstract class EnemyAction(protected val data: EnemyActionData?) {
         return playerModifiers + enemyModifiers
     }
 
+    context(creator: ScreenCreator, parent: CustomBox)
+    open fun buildHiddenActionIndicator() {
+        buildDefaultActionIndicator({ "?" }, "unknown_icon", null)
+    }
+
+    context(creator: ScreenCreator, parent: CustomBox)
+    open fun buildShownActionIndicator() {
+        buildDefaultActionIndicator({ indicatorText }, icon, secondaryIcon)
+    }
+
+    context(creator: ScreenCreator, parent: CustomBox)
+    protected fun buildDefaultActionIndicator(
+        text: () -> String?,
+        iconHandle: String,
+        secondaryIconHandle: String?
+    ): Unit = with(creator) { with(parent) {
+        image {
+            backgroundHandle = iconHandle
+            width = 45f
+            height = 45f
+        }
+
+        if (secondaryIconHandle != null) image {
+            backgroundHandle = secondaryIconHandle
+            width = 30f
+            height = 30f
+        }
+
+        if (hasIndicatorText) horizontalSpacer(2f)
+        if (hasIndicatorText) group {
+            height = 40f
+            backgroundHandle = "wood_box"
+            touchable = Touchable.disabled
+            var curText: String? = text()
+            val label = advancedText("roadgeek", Colors.FortyWhite, 23) {
+                relativeHeight(58f)
+                setRawText(curText ?: "", DetailDescriptionHandler.allTextEffects)
+                centerX()
+                centerY()
+                wrap = false
+                touchable = Touchable.disabled
+                syncWidth()
+            }
+            isVisible = curText != null && curText != ""
+            onLayoutAndNow { width = (label.width + 25).coerceAtLeast(40f) }
+            onUpdate {
+                val newText = text()
+                if (newText == curText) return@onUpdate
+                isVisible = curText != null && curText != ""
+                curText = newText
+                label.setRawText(curText ?: "", DetailDescriptionHandler.allTextEffects)
+            }
+        }
+    } }
+
     private interface DamageAction {
 
         fun buildDefaultDescription(
@@ -88,7 +153,7 @@ abstract class EnemyAction(protected val data: EnemyActionData?) {
             if (isPiercing) {
                 builder.append("Piercing: Shield will have no effect, but the damage can still be parried\n")
             }
-            additionalExplanation?.let { builder.append("$it\n") }
+            additionalExplanation?.let { builder.append("\n$it\n") }
             if (additional.isEmpty()) return builder.toString()
             builder.append("\nbase: $baseDmg\n")
             additional.forEach { (icon, dmg) ->
@@ -133,6 +198,10 @@ abstract class EnemyAction(protected val data: EnemyActionData?) {
         override val indicatorText: String
             get() = buildIndicatorText(damage, data, isPiercing, ::getAdditionalDamage)
 
+        val parryResult: Promise<Int> = Promise()
+
+        override val isSpecial: Boolean = false
+
         override fun onSelected(
             enemy: Enemy,
             controller: GameController
@@ -150,7 +219,6 @@ abstract class EnemyAction(protected val data: EnemyActionData?) {
             val originalDamage = damage!!
             val additional = getAdditionalDamage(originalDamage, data!!).sumOf { it.second }
             val damage = originalDamage + additional
-            val parryResult = Promise<Int>()
             val texts: (remainingDamage: Int) -> Pair<String, String> = { remainingDamage ->
                 "Parrying will let $remainingDamage damage through" to
                 "Passing will let $damage damage through"
@@ -165,6 +233,263 @@ abstract class EnemyAction(protected val data: EnemyActionData?) {
         override fun copy(data: EnemyActionData?) = DamagePlayer(min, max, isPiercing, data)
     }
 
+    class DamageHybrid(
+        min: Int, max: Int,
+        isPiercing: Boolean,
+        private val hybridAction: EnemyAction,
+        data: EnemyActionData?
+    ) : EnemyAction(data) {
+
+        private val damageAction = DamagePlayer(min, max, isPiercing, data)
+
+        override val defaultTitle: String = "Attack and ${hybridAction.title}"
+
+        override val defaultDescription: String
+            get() = """
+                The enemy performs two actions:
+                 
+                
+                ${damageAction.description}
+                
+                ${hybridAction.description}                
+            """.trimIndent()
+
+        override val defaultIcon: ResourceHandle = ""
+        override val indicatorText: String = ""
+
+        override fun onSelected(enemy: Enemy, controller: GameController) {
+            damageAction.onSelected(enemy, controller)
+            hybridAction.onSelected(enemy, controller)
+        }
+
+        override fun onShow(enemy: Enemy, controller: GameController) {
+            damageAction.onShow(enemy, controller)
+            hybridAction.onShow(enemy, controller)
+        }
+
+        override fun getTimeline(
+            enemy: Enemy,
+            controller: GameController
+        ): Timeline = Timeline.timeline {
+            include(damageAction.getTimeline(enemy, controller))
+            include(hybridAction.getTimeline(enemy, controller))
+        }
+
+        context(creator: ScreenCreator, parent: CustomBox)
+        override fun buildShownActionIndicator(): Unit = with(creator) { with(parent) {
+            image {
+                backgroundHandle = damageAction.defaultIcon
+                width = 45f
+                height = 45f
+            }
+            horizontalSpacer(2f)
+            group {
+                height = 40f
+                backgroundHandle = "wood_box"
+                touchable = Touchable.disabled
+                var curText: String? = damageAction.indicatorText
+                val label = advancedText("roadgeek", Colors.FortyWhite, 23) {
+                    relativeHeight(58f)
+                    setRawText(curText ?: "", DetailDescriptionHandler.allTextEffects)
+                    centerX()
+                    centerY()
+                    wrap = false
+                    touchable = Touchable.disabled
+                    syncWidth()
+                }
+                isVisible = curText != null && curText != ""
+                onLayoutAndNow { width = (label.width + 25).coerceAtLeast(40f) }
+                onUpdate {
+                    val newText = damageAction.indicatorText
+                    if (newText == curText) return@onUpdate
+                    isVisible = curText != null && curText != ""
+                    curText = newText
+                    label.setRawText(curText, DetailDescriptionHandler.allTextEffects)
+                }
+            }
+
+            horizontalSpacer(8f)
+
+            image {
+                backgroundHandle = data?.overrideIcon ?: hybridAction.defaultIcon
+                width = 45f
+                height = 45f
+            }
+            if (hybridAction.hasIndicatorText) horizontalSpacer(2f)
+            if (hybridAction.hasIndicatorText) group {
+                height = 40f
+                backgroundHandle = "wood_box"
+                touchable = Touchable.disabled
+                var curText: String? = hybridAction.indicatorText
+                val label = advancedText("roadgeek", Colors.FortyWhite, 23) {
+                    relativeHeight(58f)
+                    setRawText(curText ?: "", DetailDescriptionHandler.allTextEffects)
+                    centerX()
+                    centerY()
+                    wrap = false
+                    touchable = Touchable.disabled
+                    syncWidth()
+                }
+                isVisible = curText != null && curText != ""
+                onLayoutAndNow { width = (label.width + 25).coerceAtLeast(40f) }
+                onUpdate {
+                    val newText = hybridAction.indicatorText
+                    if (newText == curText) return@onUpdate
+                    isVisible = curText != null && curText != ""
+                    curText = newText
+                    label.setRawText(curText, DetailDescriptionHandler.allTextEffects)
+                }
+            }
+        } }
+
+        override fun copy(data: EnemyActionData?): EnemyAction = DamageHybrid(
+            damageAction.min, damageAction.max,
+            damageAction.isPiercing,
+            hybridAction.copy(data),
+            data
+        )
+    }
+
+    class DamageCombo(
+        min: Int, max: Int,
+        isPiercing: Boolean,
+        private val comboAction: EnemyAction,
+        data: EnemyActionData?
+    ) : EnemyAction(data) {
+
+        private val damageAction = DamagePlayer(min, max, isPiercing, data)
+
+        override val defaultTitle: String = "Attack combined with ${comboAction.title}"
+
+        override val defaultDescription: String
+            get() = """        
+                ${damageAction.description}
+                 
+                If the damage is not parried completely, the following action will be performed:
+                 
+                 
+                ${comboAction.description}                
+            """.trimIndent()
+
+        override val defaultIcon: ResourceHandle = ""
+        override val indicatorText: String = ""
+
+        override fun onSelected(enemy: Enemy, controller: GameController) {
+            damageAction.onSelected(enemy, controller)
+            comboAction.onSelected(enemy, controller)
+        }
+
+        override fun onShow(enemy: Enemy, controller: GameController) {
+            damageAction.onShow(enemy, controller)
+            comboAction.onShow(enemy, controller)
+        }
+
+        override fun getTimeline(
+            enemy: Enemy,
+            controller: GameController
+        ): Timeline = Timeline.timeline {
+            include(damageAction.getTimeline(enemy, controller))
+            later {
+                val parryResult = damageAction.parryResult.getOrError()
+                if (parryResult == 0) return@later
+                include(comboAction.getTimeline(enemy, controller))
+            }
+        }
+
+        context(creator: ScreenCreator, parent: CustomBox)
+        override fun buildShownActionIndicator(): Unit = with(creator) { with(parent) {
+            box {
+                flexDirection = FlexDirection.COLUMN
+                relativeWidth(100f)
+                relativeHeight(100f)
+
+                box {
+                    flexDirection = FlexDirection.ROW
+                    relativeWidth(100f)
+                    relativeHeight(50f)
+                    horizontalAlign = CustomAlign.CENTER
+
+                    image {
+                        backgroundHandle = damageAction.defaultIcon
+                        width = 40f
+                        height = 40f
+                    }
+                    horizontalSpacer(2f)
+                    group {
+                        height = 40f
+                        backgroundHandle = "wood_box"
+                        touchable = Touchable.disabled
+                        var curText: String? = damageAction.indicatorText
+                        val label = advancedText("roadgeek", Colors.FortyWhite, 23) {
+                            relativeHeight(58f)
+                            setRawText(curText ?: "", DetailDescriptionHandler.allTextEffects)
+                            centerX()
+                            centerY()
+                            wrap = false
+                            touchable = Touchable.disabled
+                            syncWidth()
+                        }
+                        isVisible = curText != null && curText != ""
+                        onLayoutAndNow { width = (label.width + 25).coerceAtLeast(40f) }
+                        onUpdate {
+                            val newText = damageAction.indicatorText
+                            if (newText == curText) return@onUpdate
+                            isVisible = curText != null && curText != ""
+                            curText = newText
+                            label.setRawText(curText, DetailDescriptionHandler.allTextEffects)
+                        }
+                    }
+                }
+
+                box {
+                    flexDirection = FlexDirection.ROW
+                    relativeWidth(100f)
+                    relativeHeight(50f)
+                    horizontalAlign = CustomAlign.CENTER
+
+                    image {
+                        backgroundHandle = data?.overrideIcon ?: comboAction.defaultIcon
+                        width = 40f
+                        height = 40f
+                    }
+                    if (comboAction.hasIndicatorText) horizontalSpacer(2f)
+                    if (comboAction.hasIndicatorText) group {
+                        height = 40f
+                        backgroundHandle = "wood_box"
+                        touchable = Touchable.disabled
+                        var curText: String? = comboAction.indicatorText
+                        val label = advancedText("roadgeek", Colors.FortyWhite, 23) {
+                            relativeHeight(58f)
+                            setRawText(curText ?: "", DetailDescriptionHandler.allTextEffects)
+                            centerX()
+                            centerY()
+                            wrap = false
+                            touchable = Touchable.disabled
+                            syncWidth()
+                        }
+                        isVisible = curText != null && curText != ""
+                        onLayoutAndNow { width = (label.width + 25).coerceAtLeast(40f) }
+                        onUpdate {
+                            val newText = comboAction.indicatorText
+                            if (newText == curText) return@onUpdate
+                            isVisible = curText != null && curText != ""
+                            curText = newText
+                            label.setRawText(curText, DetailDescriptionHandler.allTextEffects)
+                        }
+                    }
+                }
+            }
+        } }
+
+        override fun copy(data: EnemyActionData?): EnemyAction = DamageCombo(
+            damageAction.min, damageAction.max,
+            damageAction.isPiercing,
+            comboAction.copy(data),
+            data
+        )
+
+    }
+
     class DamagePlayerVariable(
         val damage: EnemyActionValue,
         val isPiercing: Boolean,
@@ -174,6 +499,8 @@ abstract class EnemyAction(protected val data: EnemyActionData?) {
 
         override val defaultTitle: String = "Attack"
         override val defaultIcon: ResourceHandle = "damage_icon"
+
+        override val isSpecial: Boolean = false
 
         override val defaultDescription: String
             get() = data?.let { data ->
@@ -223,6 +550,8 @@ abstract class EnemyAction(protected val data: EnemyActionData?) {
     class ApplyCover(val min: Int, val max: Int, data: EnemyActionData?) : EnemyAction(data) {
 
         private var cover: Int? = null
+
+        override val isSpecial: Boolean = false
 
         override val defaultTitle: String = "Shield"
 
@@ -321,6 +650,7 @@ abstract class EnemyAction(protected val data: EnemyActionData?) {
 
         override val defaultIcon: ResourceHandle = "unknown_icon"
 
+        override val hasIndicatorText: Boolean = false
         override val indicatorText: String = ""
 
         override fun getTimeline(
@@ -331,7 +661,7 @@ abstract class EnemyAction(protected val data: EnemyActionData?) {
         override fun copy(data: EnemyActionData?): EnemyAction = GivePlayerCard(card, data)
     }
 
-    class PassiveAction(val statusEffect: StatusEffectCreator, data: EnemyActionData?) : EnemyAction(data) {
+    class GiveEffectSelf(val statusEffect: StatusEffectCreator, data: EnemyActionData?) : EnemyAction(data) {
 
         override val defaultTitle: String = ""
         override val defaultDescription: String = ""
@@ -341,6 +671,7 @@ abstract class EnemyAction(protected val data: EnemyActionData?) {
         override val defaultIcon: ResourceHandle
             get() = dummyStatusEffect.iconHandle
 
+        override val hasIndicatorText: Boolean = false
         override val indicatorText: String = ""
 
         override fun getTimeline(
@@ -351,7 +682,7 @@ abstract class EnemyAction(protected val data: EnemyActionData?) {
             include(controller.tryApplyStatusEffectToEnemyTimeline(effect, enemy))
         }
 
-        override fun copy(data: EnemyActionData?): EnemyAction = PassiveAction(statusEffect, data)
+        override fun copy(data: EnemyActionData?): EnemyAction = GiveEffectSelf(statusEffect, data)
 
     }
 
@@ -367,6 +698,7 @@ abstract class EnemyAction(protected val data: EnemyActionData?) {
         override val defaultIcon: ResourceHandle
             get() = dummyStatusEffect.iconHandle
 
+        override val hasIndicatorText: Boolean = false
         override val indicatorText: String = ""
 
         override fun getTimeline(
@@ -384,6 +716,8 @@ abstract class EnemyAction(protected val data: EnemyActionData?) {
 
         override val defaultTitle: String = ""
         override val defaultDescription: String = ""
+
+        override val hasIndicatorText: Boolean = false
         override val indicatorText: String = ""
 
         private var isRight: Boolean? = null
@@ -417,9 +751,11 @@ abstract class EnemyAction(protected val data: EnemyActionData?) {
 
         override val defaultTitle: String = "Poison Fangs"
         override val defaultDescription: String =
-            $$"You get $status$POISON$status$ (2) for every bullet in the revolver"
+            $$"You get $status$POISON$status$ ($$factor) for every bullet in the revolver"
 
         override val defaultIcon: ResourceHandle = "poison_fangs_icon"
+
+        override val hasIndicatorText: Boolean = false
         override val indicatorText: String = ""
 
         override fun getTimeline(
@@ -494,6 +830,8 @@ abstract class EnemyAction(protected val data: EnemyActionData?) {
         override val defaultTitle: String = "Without a heart"
         override val defaultDescription: String = "two random bullets in the players hand get their dmg values halved"
         override val defaultIcon: ResourceHandle = "without_a_heart_icon"
+
+        override val hasIndicatorText: Boolean = false
         override val indicatorText: String = ""
 
         override fun getTimeline(
@@ -529,6 +867,83 @@ abstract class EnemyAction(protected val data: EnemyActionData?) {
 
         override fun copy(data: EnemyActionData?): EnemyAction = WithoutAHeart(data)
 
+    }
+
+    class TargetMarked(val amount: Int, data: EnemyActionData?) : EnemyAction(data) {
+
+        override val defaultTitle: String = "Target Marked"
+
+        override val defaultDescription: String = """
+            The enemy marks ${amount.pluralS("card")} in the hand    
+        """.trimIndent()
+
+        override val defaultIcon: ResourceHandle = "target_marked_icon"
+        override val indicatorText: String = amount.toString()
+
+        override fun getTimeline(
+            enemy: Enemy,
+            controller: GameController
+        ): Timeline = Timeline.later {
+            val cards = controller
+                .cardsInHand
+                .filter { !it.isMarked }
+                .shuffled()
+            cards.take(amount).forEach {
+                include(it.mark(controller))
+            }
+        }
+
+        override fun copy(data: EnemyActionData?): EnemyAction = TargetMarked(amount, data)
+    }
+
+    class TargetEliminated(data: EnemyActionData?) : EnemyAction(data) {
+
+        override val defaultTitle: String = "Target Eliminated"
+
+        override val defaultDescription: String = "Put all marked cards under the stack."
+
+        override val defaultIcon: ResourceHandle = "target_eliminated_icon"
+
+        override val hasIndicatorText: Boolean = false
+        override val indicatorText: String = ""
+
+        override fun getTimeline(
+            enemy: Enemy,
+            controller: GameController
+        ): Timeline = Timeline.later {
+            val markedCards = controller
+                .allCards
+                .filter { it.isMarked }
+            markedCards.forEach { card -> later {
+                when (card.zone) {
+                    Zone.REVOLVER -> include(controller.putCardFromRevolverUnderTheStackTimeline(card))
+                    Zone.HAND -> include(controller.putCardFromHandUnderTheStackTimeline(card))
+                    else -> {} // card effects could, in theory, destroy a marked card before it is put under the deck
+                }
+            } }
+        }
+
+        override fun copy(data: EnemyActionData?): EnemyAction = TargetEliminated(data)
+    }
+
+    class MoonBlessing(private val healAmount: Int, data: EnemyActionData?) : EnemyAction(data) {
+
+        override val defaultTitle: String = "Moon Blessing"
+        override val defaultDescription: String = "Heal other enemies by $healAmount"
+        override val defaultIcon: ResourceHandle = "moon_blessing_icon"
+        override val indicatorText: String = healAmount.toString()
+
+        override fun getTimeline(
+            enemy: Enemy,
+            controller: GameController
+        ): Timeline = Timeline.later {
+            controller.activeEnemies.forEach { otherEnemy ->
+                if (otherEnemy === enemy) return@forEach
+                include(controller.healEnemy(otherEnemy, healAmount))
+            }
+        }
+
+        override fun copy(data: EnemyActionData?): EnemyAction = MoonBlessing(healAmount, data)
     }
 
     data class EnemyActionData(

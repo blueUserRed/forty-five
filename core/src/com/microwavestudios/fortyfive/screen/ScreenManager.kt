@@ -3,12 +3,15 @@ package com.microwavestudios.fortyfive.screen
 import com.badlogic.gdx.Gdx
 import com.microwavestudios.fortyfive.FortyFive
 import com.microwavestudios.fortyfive.rendering.RenderPipeline
+import com.microwavestudios.fortyfive.screen.ScreenManager.Companion.builderFromClass
+import com.microwavestudios.fortyfive.screen.ScreenManager.ScreenCreatorCompanion
 import com.microwavestudios.fortyfive.screen.screenBuilder.FromKotlinScreenBuilder
 import com.microwavestudios.fortyfive.screen.screenBuilder.ScreenBuilder
 import com.microwavestudios.fortyfive.screen.screenBuilder.ScreenCreator
 import com.microwavestudios.fortyfive.utils.Timeline
 import kotlin.reflect.KClass
 import kotlin.reflect.KVisibility
+import kotlin.system.measureTimeMillis
 
 /**
  * manages what screen is active and which screen comes next
@@ -75,8 +78,7 @@ class ScreenManager(
      */
     fun appendScreen(creatorCompanion: ScreenCreatorCompanion, context: Any? = null) {
         FortyFive.logger.debug(logTag, "screen appended: ${creatorCompanion.creatorClass.simpleName}")
-        val creator = creatorFromClass(creatorCompanion.creatorClass)
-        chain.append(FromKotlinScreenBuilder(creator), context)
+        chain.append(creatorCompanion.toBuilder(), context)
     }
 
     /**
@@ -100,8 +102,7 @@ class ScreenManager(
      */
     fun ensureNextScreen(creatorCompanion: ScreenCreatorCompanion, context: Any? = null) {
         FortyFive.logger.debug(logTag, "ensure next screen: ${creatorCompanion.creatorClass.simpleName}")
-        val creator = creatorFromClass(creatorCompanion.creatorClass)
-        chain.pushScreenToFront(FromKotlinScreenBuilder(creator), context)
+        chain.pushScreenToFront(creatorCompanion.toBuilder(), context)
     }
 
     /**
@@ -147,6 +148,7 @@ class ScreenManager(
             action {
                 currentScreen?.dispose()
                 this@ScreenManager.currentScreen = screen
+                screen.enterState(RenderableScreen.transitionToScreenState)
                 FortyFive.currentScreen = screen
                 nextScreen = null
                 if (FortyFive.currentRenderPipeline == null) {
@@ -160,6 +162,7 @@ class ScreenManager(
                 later { include(it()) }
             }
             action {
+                screen.leaveState(RenderableScreen.transitionToScreenState)
                 val profile = FortyFive.profileManager.currentProfile
                 profile?.currentMapSaver?.currentMap?.invalidateCachedAssets()
                 profile?.write()
@@ -228,6 +231,11 @@ class ScreenManager(
 
         private const val logTag = "ScreenManager"
 
+        fun builderFromClass(creatorClass: KClass<out ScreenCreator>): ScreenBuilder {
+            val creator = creatorFromClass(creatorClass)
+            return FromKotlinScreenBuilder(creator)
+        }
+
         private fun creatorFromClass(creatorClass: KClass<out ScreenCreator>): ScreenCreator {
             val constructor = creatorClass.constructors.find { constructor ->
                 constructor.parameters.isEmpty() && constructor.visibility == KVisibility.PUBLIC
@@ -238,3 +246,5 @@ class ScreenManager(
         }
     }
 }
+
+fun ScreenCreatorCompanion.toBuilder(): ScreenBuilder = builderFromClass(creatorClass)

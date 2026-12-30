@@ -9,15 +9,13 @@ import com.microwavestudios.fortyfive.game.card.*
 import com.microwavestudios.fortyfive.game.enemy.Enemy
 import com.microwavestudios.fortyfive.game.enemy.EnemyAction
 import com.microwavestudios.fortyfive.resources.ResourceBorrower
-import com.microwavestudios.fortyfive.screen.SoundPlayer
-import com.microwavestudios.fortyfive.game.widgets.CardHand
+import com.microwavestudios.fortyfive.audio.Themes
 import com.microwavestudios.fortyfive.game.widgets.IAfterlife
 import com.microwavestudios.fortyfive.game.widgets.ICardHand
 import com.microwavestudios.fortyfive.game.widgets.IRevolver
 import com.microwavestudios.fortyfive.profile.IProfile
 import com.microwavestudios.fortyfive.run.Encounter
 import com.microwavestudios.fortyfive.run.RunGeneratorConfig
-import com.microwavestudios.fortyfive.screen.Inject
 import com.microwavestudios.fortyfive.screen.IScreen
 import com.microwavestudios.fortyfive.screen.ScreenController
 import com.microwavestudios.fortyfive.screen.ScreenManager
@@ -25,6 +23,8 @@ import com.microwavestudios.fortyfive.screen.commonComponents.IWarningParent
 import com.microwavestudios.fortyfive.screen.screens.ChooseCardScreen
 import com.microwavestudios.fortyfive.screen.screens.ChooseCardScreenContext
 import com.microwavestudios.fortyfive.screen.screens.EncounterScreen
+import com.microwavestudios.fortyfive.screen.screens.GetTalismanScreen
+import com.microwavestudios.fortyfive.screen.screens.GetTalismanScreenContext
 import com.microwavestudios.fortyfive.screen.screens.LoseRunScreen
 import com.microwavestudios.fortyfive.screen.screens.WinRunScreen
 import com.microwavestudios.fortyfive.utils.*
@@ -62,20 +62,18 @@ class GameControllerImpl(
     override var turnCounter: Int = 0
         private set
 
-    private val _playerStatusEffects: MutableList<StatusEffect> = mutableListOf()
     override val playerStatusEffects: List<StatusEffect>
-        get() = _playerStatusEffects
+        field: MutableList<StatusEffect> = mutableListOf()
 
     override val isEverlastingDisabled: Boolean
         get() = _encounterBehaviours.any { it.second.disableEverlasting() } ||
-                _playerStatusEffects.any { it.disableEverlasting() }
+                playerStatusEffects.any { it.disableEverlasting() }
 
     override val cardsInHand: List<Card>
         get() = cardHand.allCards()
 
-    private val _encounterModifiers: MutableList<EncounterModifier> = mutableListOf()
     override val encounterModifiers: List<EncounterModifier>
-        get() = _encounterModifiers
+        field: MutableList<EncounterModifier> = mutableListOf()
 
     private val _encounterBehaviours: MutableList<Pair<(GameController) -> Boolean, EncounterBehaviour>> = mutableListOf()
     override val encounterBehaviours: List<EncounterBehaviour>
@@ -154,8 +152,6 @@ class GameControllerImpl(
 
         profile = FortyFive.profileManager.currentProfile!!
 
-        FortyFive.soundPlayer.changeMusicTo(SoundPlayer.Theme.BATTLE)
-
         encounter = encounterContext.encounter
         encounter.encounterModifier.forEach {
             addEncounterModifier(it)
@@ -163,6 +159,12 @@ class GameControllerImpl(
         profile.talismans.forEach {
             addTalisman(it)
         }
+
+        val theme = _encounterBehaviours
+            .mapNotNull { it.second.overrideTheme() }
+            .firstOrNull()
+            ?: Themes.BATTLE_QUICK_DRAW
+        FortyFive.soundPlayer.changeTheme(theme)
 
         bindGameEventListeners()
 
@@ -172,6 +174,10 @@ class GameControllerImpl(
         updateReserves(Config.baseReserves)
         appendMainTimeline(Timeline.timeline {
             delay(300)
+            allEnemies
+                .map { it.setup(controller) }
+                .collectTimeline()
+                .let { include(it) }
             updateReserves(currentTurnStartReserves())
             action { chooseEnemyActions() }
             later {
@@ -190,7 +196,7 @@ class GameControllerImpl(
             includeLater({
                 val toDraw = Config.cardsToDrawInFirstRound +
                         _encounterBehaviours.sumOf { it.second.additionalCardsToDrawInInitialDraw() }
-                drawCardsTimeline(toDraw)
+                drawCardsTimeline(toDraw, isSpecial = false)
             })
             later {
                 val startTriggerInformation = createTriggerInfo(null)
@@ -202,7 +208,7 @@ class GameControllerImpl(
     }
 
     private fun setupEnemies() {
-        allEnemies = encounter.createEnemies()
+        allEnemies = encounterContext.forceCreatedEnemies ?: encounter.createEnemies()
         gameEvents.fire(Events.SetupEnemies(allEnemies, controller))
 
         gameEvents.watchFor<Events.EnemyClicked> { (enemy, justFocus) ->
@@ -260,7 +266,7 @@ class GameControllerImpl(
             val renderPipeline = FortyFive.currentRenderPipeline ?: return@watchFor
             if (inParryMenu) renderPipeline.startParryEffect() else renderPipeline.stopParryEffect()
         }
-        gameEvents.watchFor<CardHand.CardDraggedOntoSlotEvent> { loadBulletFromHandInRevolver(it.card, it.slot.num) }
+        gameEvents.watchFor<ICardHand.CardDraggedOntoSlotEvent> { loadBulletFromHandInRevolver(it.card, it.slot.num) }
         gameEvents.watchFor<Events.ShootAtEnemy> { (enemy) ->
             if (enemy !== targetedEnemy) FortyFive.logger.warn(logTag, "Enemy shot at does not match targeted enemy!")
             if (!isUIFrozen) shoot()
@@ -277,7 +283,7 @@ class GameControllerImpl(
         }
         gameEvents.watchFor<Events.CardChangeZoneEvent> { event ->
             if (!event.before) {
-                event.card.changeZone(event.newZone, this)
+                event.card.changeZone(event.newZone, controller)
                 if (event.newZone == Zone.REVOLVER) event.append {
                     _encounterBehaviours.forEach { (_, behaviour) ->
                         val timeline = behaviour.executeAfterBulletWasPlacedInRevolver(event.card, controller)
@@ -293,6 +299,8 @@ class GameControllerImpl(
                         .collectTimeline()
                         .let { include(it) }
                 }
+            } else {
+                event.card.beforeZoneChange(event.newZone, controller)
             }
             val situation = GameSituation.ZoneChange(event.card, event.oldZone, event.newZone, event.before, event.afterShot)
             event.append {
@@ -303,6 +311,7 @@ class GameControllerImpl(
             val situation = GameSituation.CardsDrawn(event.amount, event.isSpecial, event.isFromBottom, event.cards)
             event.append {
                 include(checkTrigger(situation, event.triggerInformation))
+
             }
         }
         gameEvents.watchFor<Events.StatusEffectAppliedEvent> { event ->
@@ -477,12 +486,9 @@ class GameControllerImpl(
     }
 
     private fun initCards() {
-        val deck = if (profile.isRunActive) profile.currentRunDeck!! else profile.currentCollectionDeck
         val cards = encounter.forceCards
             ?: encounterContext.forceCards
-            ?: deck.cards
-
-        val stack = mutableListOf<Card>()
+            ?: (if (profile.isRunActive) profile.currentRunDeck!! else profile.currentCollectionDeck).cards
 
         cardPrototypes = ConfigFileManager.loadCards { card ->
             createdCards.add(card)
@@ -491,14 +497,12 @@ class GameControllerImpl(
             card.setGame(controller)
         }
 
-        cards.forEach { cardType ->
-            stack.add(createCardFromType(cardType))
-        }
+        val deck = cards.mapTo(mutableListOf()) { createCardFromType(it) }
+        if (encounter.shuffleCards) deck.shuffle()
+        _encounterBehaviours.forEach { it.second.modifyDeck(deck, controller) }
+        cardStack.set(deck)
 
-        if (encounter.shuffleCards) stack.shuffle()
-        cardStack.set(stack)
-
-        FortyFive.logger.debug(logTag, "card stack: $stack")
+        FortyFive.logger.debug(logTag, "card deck: $deck")
 
         val onj = ConfigFileManager.getConfigFile("cards")
         defaultBullet = CardType.fromOnj(onj.get<OnjObject>("defaultBullet"))
@@ -516,9 +520,13 @@ class GameControllerImpl(
         ))
     } }
 
-    private fun putCardInHandAfterDestroyTimeline(card: Card, sourceCard: Card?): Timeline = Timeline.timeline {
-        val triggerInfo = createTriggerInfo(card, sourceCard = sourceCard)
+    private fun putCardInHandAfterDestroyTimeline(card: Card, sourceCard: Card?): Timeline = Timeline.later {
+        val triggerInfo = createTriggerInfo(card, sourceCard = sourceCard, destroyedCard = card)
         val beforeEvent = Events.CardChangeZoneEvent(card, Zone.REVOLVER, Zone.HAND, before = true, triggerInfo)
+        if (maxSpaceInHand() < 1) {
+            include(putCardInAfterlifeAfterDestroyTimeline(card, sourceCard))
+            return@later
+        }
         includeLater({
             gameEvents.fire(beforeEvent)
             beforeEvent.createTimeline()
@@ -527,7 +535,7 @@ class GameControllerImpl(
         action { card.presentation.setAlphaZero() }
         action {
             revolver.removeCard(card)
-            tryPutCardInHand(card)
+            require(tryPutCardInHand(card))
             card.presentation.setAlphaOne()
         }
         later {
@@ -543,7 +551,7 @@ class GameControllerImpl(
     }
 
     private fun putCardInAfterlifeAfterDestroyTimeline(card: Card, sourceCard: Card?): Timeline = Timeline.timeline {
-        val triggerInfo = createTriggerInfo(card, sourceCard = sourceCard)
+        val triggerInfo = createTriggerInfo(card, sourceCard = sourceCard, destroyedCard = card)
         val beforeEvent = Events.CardChangeZoneEvent(card, Zone.REVOLVER, Zone.AFTERLIFE, before = true, triggerInfo)
         includeLater({
             gameEvents.fire(beforeEvent)
@@ -871,12 +879,12 @@ class GameControllerImpl(
                 return@later
             }
             val card = afterlife.cards.firstOrNull() ?: return@later
+            include(afterlife.scrollToBeginTimeline())
+            delay(200)
             val info = createTriggerInfo(card)
             val event = Events.CardChangeZoneEvent(card, Zone.AFTERLIFE, Zone.REVOLVER, true, info)
             gameEvents.fire(event)
             include(event.createTimeline())
-            include(afterlife.scrollToBeginTimeline())
-            delay(200)
             include(card.presentation.spawnAnimation(reverse = true))
             action { card.presentation.setAlphaZero() }
             delay(200)
@@ -965,9 +973,10 @@ class GameControllerImpl(
         }
         val dontApplyEffectPromise = Promise<Unit>()
         val timelines = mutableListOf<Timeline>()
+        val target = StatusEffectTarget.EnemyTarget(enemy)
         for (effect in enemy.statusEffects) {
             effect
-                .executeBeforeStatusEffectApplied(statusEffect, dontApplyEffectPromise)
+                .executeBeforeStatusEffectApplied(target, statusEffect, dontApplyEffectPromise)
                 ?.let { timelines.add(it) }
             if (dontApplyEffectPromise.isResolved) break
         }
@@ -992,7 +1001,7 @@ class GameControllerImpl(
         val newDamage = if (isPiercing) {
             damage
         } else {
-            _playerStatusEffects.fold(damage) { acc, cur -> cur.modifyDamage(acc) }
+            playerStatusEffects.fold(damage) { acc, cur -> cur.modifyDamage(acc) }
         }
         if (newDamage != damage) {
             val event = Events.PlayShieldAnimation(controller)
@@ -1017,7 +1026,7 @@ class GameControllerImpl(
         )
         includeLater(
             {
-                _playerStatusEffects
+                playerStatusEffects
                     .mapNotNull { it.executeAfterDamage(newDamage, StatusEffectTarget.PlayerTarget) }
                     .collectTimeline()
             },
@@ -1061,7 +1070,7 @@ class GameControllerImpl(
         val timelines = mutableListOf<Timeline>()
         for (toCheck in playerStatusEffects) {
             toCheck
-                .executeBeforeStatusEffectApplied(effect, dontApplyEffectPromise)
+                .executeBeforeStatusEffectApplied(StatusEffectTarget.PlayerTarget, effect, dontApplyEffectPromise)
                 ?.let { timelines.add(it) }
             if (dontApplyEffectPromise.isResolved) break
         }
@@ -1070,7 +1079,7 @@ class GameControllerImpl(
             if (dontApplyEffectPromise.isResolved) return@later
             FortyFive.logger.debug(logTag, "status effect $effect applied to player")
             var stacked = false
-            _playerStatusEffects
+            playerStatusEffects
                 .find { it.canStackWith(effect) }
                 ?.let {
                     FortyFive.logger.debug(logTag, "stacked with $it")
@@ -1079,7 +1088,7 @@ class GameControllerImpl(
                 }
             if (!stacked) {
                 effect.start(controller)
-                _playerStatusEffects.add(effect)
+                playerStatusEffects.add(effect)
                 gameEvents.fire(Events.AddedPlayerStatusEffect(effect)) // separate event for UI purposes
             }
             val info = createTriggerInfo(null, sourceCard = source)
@@ -1090,7 +1099,7 @@ class GameControllerImpl(
     } }
 
     private fun updateStatusEffects() {
-        _playerStatusEffects.iterateRemoving { effect, remover ->
+        playerStatusEffects.iterateRemoving { effect, remover ->
             if (effect.isStillValid()) return@iterateRemoving
             remover()
             gameEvents.fire(Events.RemovedPlayerStatusEffect(effect))
@@ -1120,9 +1129,11 @@ class GameControllerImpl(
         }
     } }
 
+    override fun healEnemy(enemy: Enemy, amount: Int): Timeline = enemy.heal(amount)
+
     override fun removeAllPlayerStatusEffectsTimeline(): Timeline = Timeline.timeline {
         action {
-            _playerStatusEffects.iterateRemoving { effect, remover ->
+            playerStatusEffects.iterateRemoving { effect, remover ->
                 remover()
                 gameEvents.fire(Events.RemovedPlayerStatusEffect(effect))
             }
@@ -1131,7 +1142,7 @@ class GameControllerImpl(
 
     override fun removePlayerStatusEffect(effect: StatusEffect): Timeline = Timeline.timeline {
         action {
-            val removed = _playerStatusEffects.remove(effect)
+            val removed = playerStatusEffects.remove(effect)
             if (!removed) return@action
             gameEvents.fire(Events.RemovedPlayerStatusEffect(effect))
         }
@@ -1172,7 +1183,7 @@ class GameControllerImpl(
                 include(rotateRevolverTimeline(card.getRotationDirection(controller)))
                 action { resultValue.resolve(remainingDamage) }
             } else {
-                action { resultValue.resolve(remainingDamage) }
+                action { resultValue.resolve(value) }
             }
         }
     } }
@@ -1208,8 +1219,60 @@ class GameControllerImpl(
         include(parryTimeline(value, card, texts, resultValue))
     } }
 
-    override fun putBulletFromRevolverUnderTheStackTimeline(card: Card): Timeline {
-        TODO("Not yet implemented")
+    override fun putCardFromRevolverUnderTheStackTimeline(card: Card): Timeline = Timeline.timeline {
+        val triggerInfo = createTriggerInfo(card)
+        val beforeEvent = Events.CardChangeZoneEvent(
+            card,
+            Zone.REVOLVER,
+            Zone.STACK,
+            before = true,
+            triggerInfo,
+            afterShot = true
+        )
+        includeLater({
+            gameEvents.fire(beforeEvent)
+            beforeEvent.createTimeline()
+        })
+        include(card.presentation.spawnAnimation(reverse = true))
+        action { card.presentation.setAlphaZero() }
+        action {
+            revolver.removeCard(card)
+            card.presentation.setAlphaOne()
+            cardStack.addCardAtBottom(card)
+        }
+        later {
+            val afterEvent = beforeEvent.copy(before = false)
+            gameEvents.fire(afterEvent)
+            include(afterEvent.createTimeline())
+        }
+    }
+
+    override fun putCardFromHandUnderTheStackTimeline(card: Card): Timeline = Timeline.timeline {
+        val triggerInfo = createTriggerInfo(card)
+        val beforeEvent = Events.CardChangeZoneEvent(
+            card,
+            Zone.HAND,
+            Zone.STACK,
+            before = true,
+            triggerInfo,
+            afterShot = true
+        )
+        includeLater({
+            gameEvents.fire(beforeEvent)
+            beforeEvent.createTimeline()
+        })
+        include(card.presentation.spawnAnimation(reverse = true))
+        action { card.presentation.setAlphaZero() }
+        action {
+            cardHand.removeCard(card)
+            card.presentation.setAlphaOne()
+            cardStack.addCardAtBottom(card)
+        }
+        later {
+            val afterEvent = beforeEvent.copy(before = false)
+            gameEvents.fire(afterEvent)
+            include(afterEvent.createTimeline())
+        }
     }
 
     private fun putCardBackInHandAfterShot(card: Card, triggerInfo: TriggerInformation): Timeline = Timeline.timeline {
@@ -1321,10 +1384,18 @@ class GameControllerImpl(
             FortyFive.currentRenderPipeline?.let { dispatchAnimTimeline(it.getOnShotPostProcessingTimeline()) }
         }
         cardToShoot?.let { card ->
-            targetedEnemies
-                .map { it.damage(cardToShoot.curOnShotDamage(controller), isPiercing = cardToShoot.isPiercing) }
-                .collectTimeline()
-                .let { include(it) }
+            val cardDamage = cardToShoot.curOnShotDamage(controller)
+            targetedEnemies.forEach { enemy -> later {
+                val damagePromise = Promise<Int>()
+                val timelines = enemy.statusEffects.mapNotNull {
+                    it.executeBeforeShot(StatusEffectTarget.EnemyTarget(enemy), card, cardDamage, damagePromise)
+                }
+                include(timelines.collectTimeline())
+                later {
+                    val newDamage = damagePromise.getOrNull() ?: cardDamage
+                    include(enemy.damage(newDamage, isPiercing = cardToShoot.isPiercing))
+                }
+            } }
             // Not handled via event because things like encounter modifiers or
             // status effects shouldn't hook into here
             include(checkTrigger(GameSituation.OnShot(card), triggerInfo))
@@ -1351,7 +1422,7 @@ class GameControllerImpl(
             include(event.createTimeline())
         }
         later {
-            _playerStatusEffects
+            playerStatusEffects
                 .mapNotNull { it.executeAfterShot() }
                 .collectTimeline()
                 .let { include(it) }
@@ -1411,13 +1482,13 @@ class GameControllerImpl(
     }
 
     override fun addEncounterModifier(modifier: EncounterModifier) {
-        _encounterModifiers.add(modifier)
+        encounterModifiers.add(modifier)
         modifier.behaviours().forEach { addEncounterBehaviour(it) }
         gameEvents.fire(Events.EncounterModifierAdded(modifier))
     }
 
     private fun addTalisman(talisman: Talisman) {
-        // TODO: display
+        gameEvents.fire(Events.ShowTalismanEvent(talisman))
         talisman.behaviours().forEach { addEncounterBehaviour(it) }
     }
 
@@ -1549,46 +1620,35 @@ class GameControllerImpl(
             include(actionTimeline)
             delay(400)
         } }
-//        activeEnemies.forEach { enemy -> later {
-//            val action = enemy.resolveAction(controller, 1.0) ?: return@later
-//            if (action.prototype.hasSpecialAnimation) {
-//                val event = Events.PlayEnemySpecialAttackAnim(controller, action)
-//                gameEvents.fire(event)
-//                delay(300)
-//                include(event.createTimeline())
-//                delayUntil { event.finishedPromise.isResolved }
-//                delay(100)
-//                include(action.getTimeline())
-//                delay(400)
-//            } else {
-//                val event = Enemy.PlayChargeAnimationEvent()
-//                enemy.enemyEvents.fire(event)
-//                action {
-//                    event.timeline.getOrNull()?.let { dispatchAnimTimeline(it) }
-//                }
-//                delay(200)
-//                include(action.getTimeline())
-//                delay(400)
-//            }
-//            action {
-//                val event = Enemy.EnemyActionChangedEvent(NextEnemyAction.None)
-//                enemy.enemyEvents.fire(event)
-//            }
-//        } }
     }
 
     private fun winTimeline(): Timeline = Timeline.timeline { later {
         val money = -allEnemies.sumOf { it.currentHealth }
+
         val playerGetsCard = !encounter.special &&
                 !encounterContext.isExtraction &&
-                Utils.coinFlip(Config.playerGetsRewardCardChance, random)
+                Utils.coinFlip(Config.cardRewardChance, random)
+
+        val talisman = encounterContext.forceTalisman ?: run {
+            val talismanChance = Config.talismanRewardChance + profile.talismanRewardChanceBoost.toFloat()
+            val playerGetsTalisman =  !encounter.special &&
+                    !encounterContext.isExtraction &&
+                    Utils.coinFlip(talismanChance, random)
+            if (playerGetsTalisman) {
+                RandomCardSelection.getRandomTalisman(profile.talismans, encounter.unadjustedMajorDifficulty, random)
+            } else {
+                null
+            }
+        }
+
         val event = Events.ShowPlayerWonPopup(
             gotCard = playerGetsCard,
-            cashAmount = money
+            cashAmount = money,
+            talisman = talisman
         )
         action {
             gameEvents.fire(event)
-            FortyFive.soundPlayer.changeMusicTo(SoundPlayer.Theme.MAIN, 5_000)
+            FortyFive.soundPlayer.changeTheme(Themes.MAP, 5_000)
         }
         delayUntil { event.popupPromise.isResolved }
         if (money > 0) {
@@ -1617,6 +1677,13 @@ class GameControllerImpl(
 
             if (playerGetsCard) {
                 FortyFive.screenManager.ensureNextScreen(ChooseCardScreen, chooseCardContext)
+            }
+
+            if (talisman != null) {
+                FortyFive.screenManager.ensureNextScreen(GetTalismanScreen, object : GetTalismanScreenContext {
+                    override val talisman: Talisman = talisman
+                    override fun completed() {}
+                })
             }
 
             if (encounterContext.isExtraction) {
@@ -1689,7 +1756,7 @@ class GameControllerImpl(
             updateReserves(currentTurnStartReserves(), { revolver.forceGetActor() })
         }
 
-        includeLater({ drawCardsTimeline(Config.cardsToDraw) })
+        includeLater({ drawCardsTimeline(Config.cardsToDraw, isSpecial = false) })
 
         later {
             val triggerInfo = createTriggerInfo(null)
@@ -1747,13 +1814,15 @@ class GameControllerImpl(
         isOnShot: Boolean = false,
         amountOfCardsDrawn: Int = 0,
         sourceCard: Card? = null,
+        destroyedCard: Card? = null,
     ): TriggerInformation = TriggerInformation(
         controller = this,
         targetedEnemies = card?.targetedEnemies(controller) ?: listOf(targetedEnemy),
         multiplier = multiplier,
         isOnShot = isOnShot,
         amountOfCardsDrawn = amountOfCardsDrawn,
-        sourceCard = sourceCard
+        sourceCard = sourceCard,
+        destroyedCard = destroyedCard
     )
 
     override fun toString(): String = "GameController"
@@ -1767,16 +1836,50 @@ class GameControllerImpl(
     }
 
     object Config {
-//        const val baseReserves = 20
-        const val baseReserves = 4
-        const val softMaxCards = 12
-        const val hardMaxCards = 20
-        const val cardsToDrawInFirstRound = 6
-        const val cardsToDraw = 2
-        const val shotEmptyDamage = 5
-        const val playerGetsRewardCardChance = 1f
-        const val rewardRerollPriceIncrease = 30
-        const val rewardRerollBasePrice = 30
+
+        private val configFile by lazy {
+            ConfigFileManager.getConfigFile("gameConfig")
+        }
+
+        val baseReserves: Int by lazy {
+            configFile.get<Long>("baseReserves").toInt()
+        }
+
+        val softMaxCards: Int by lazy {
+            configFile.get<Long>("softMaxCards").toInt()
+        }
+
+        val hardMaxCards: Int by lazy {
+            configFile.get<Long>("hardMaxCards").toInt()
+        }
+
+        val cardsToDrawInFirstRound: Int by lazy {
+            configFile.get<Long>("cardsToDrawInFirstRound").toInt()
+        }
+
+        val cardsToDraw: Int by lazy {
+            configFile.get<Long>("cardsToDraw").toInt()
+        }
+
+        val shotEmptyDamage: Int by lazy {
+            configFile.get<Long>("shotEmptyDamage").toInt()
+        }
+
+        val rewardRerollPriceIncrease: Int by lazy {
+            configFile.get<Long>("rewardRerollPriceIncrease").toInt()
+        }
+
+        val rewardRerollBasePrice: Int by lazy {
+            configFile.get<Long>("rewardRerollBasePrice").toInt()
+        }
+
+        val cardRewardChance: Float by lazy {
+            configFile.get<Double>("cardRewardChance").toFloat()
+        }
+
+        val talismanRewardChance: Float by lazy {
+            configFile.get<Double>("talismanRewardChance").toFloat()
+        }
     }
 
     object Events {
@@ -1799,6 +1902,7 @@ class GameControllerImpl(
             val texts: Pair<String, String>,
             val resolutionPromise: Promise<Boolean /*= parried*/> = Promise()
         )
+        data class ShowTalismanEvent(val talisman: Talisman)
         data class SelectionChangedEvent(val text: String?)
         data class SetupEnemies(val enemies: List<Enemy>, val controller: GameController)
         data class EncounterModifierAdded(val modifier: EncounterModifier)
@@ -1813,6 +1917,7 @@ class GameControllerImpl(
         data class ShowPlayerWonPopup(
             val gotCard: Boolean,
             val cashAmount: Int,
+            val talisman: Talisman?,
             val popupPromise: Promise<Unit> = Promise()
         )
         data class AddedPlayerStatusEffect(val statusEffect: StatusEffect)

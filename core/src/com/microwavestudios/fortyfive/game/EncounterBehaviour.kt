@@ -2,10 +2,12 @@ package com.microwavestudios.fortyfive.game
 
 import com.badlogic.gdx.utils.TimeUtils
 import com.microwavestudios.fortyfive.FortyFive
+import com.microwavestudios.fortyfive.audio.Theme
 import com.microwavestudios.fortyfive.game.card.Card
 import com.microwavestudios.fortyfive.game.card.CardCostModifier
 import com.microwavestudios.fortyfive.game.card.CardDamageModifier
 import com.microwavestudios.fortyfive.game.card.CardModifierData
+import com.microwavestudios.fortyfive.game.card.CardType
 import com.microwavestudios.fortyfive.game.card.GameSituation
 import com.microwavestudios.fortyfive.game.card.Trigger
 import com.microwavestudios.fortyfive.game.card.TriggerInformation
@@ -13,6 +15,11 @@ import com.microwavestudios.fortyfive.game.controller.GameController
 import com.microwavestudios.fortyfive.game.controller.GameControllerImpl
 import com.microwavestudios.fortyfive.game.controller.GameControllerImpl.Zone
 import com.microwavestudios.fortyfive.game.controller.RevolverRotation
+import com.microwavestudios.fortyfive.game.enemy.NextEnemyAction
+import com.microwavestudios.fortyfive.rendering.BetterShader
+import com.microwavestudios.fortyfive.resources.ResourceBorrower
+import com.microwavestudios.fortyfive.resources.ResourceHandle
+import com.microwavestudios.fortyfive.screen.RenderableScreen
 import com.microwavestudios.fortyfive.utils.Timeline
 import kotlin.math.max
 import kotlin.math.roundToInt
@@ -250,12 +257,10 @@ abstract class EncounterBehaviour {
             action { lastRevolverTurn = controller.turnCounter }
         }
 
-        override fun modifyReserves(
-            controller: GameController,
-            reserves: Int
-        ): Int {
+        override fun executeOnPlayerTurnStart(controller: GameController): Timeline = Timeline.timeline {
             val rotatedLastTurn = controller.turnCounter - 1 == lastRevolverTurn
-            return if (rotatedLastTurn) reserves else reserves + 1
+            val target = (controller.screen as? RenderableScreen)?.namedActorOrNull("icon-sleepingBag")
+            if (!rotatedLastTurn) controller.gainReserves(1, target?.let { { it } })
         }
     }
 
@@ -317,6 +322,108 @@ abstract class EncounterBehaviour {
         }
     }
 
+    class PostProcessing(private val shaderHandle: ResourceHandle) : EncounterBehaviour(), ResourceBorrower {
+
+        override fun onStart(controller: GameController) {
+            controller.screen.afterMs(0) { doShader(controller) }
+        }
+
+        private fun doShader(controller: GameController) {
+            val shader = FortyFive.resourceManager.request<BetterShader>(
+                this, controller.screen.lifetime, shaderHandle
+            )
+            shader.then { shader ->
+                if (FortyFive.currentScreen !== controller.screen) return@then
+                FortyFive.currentRenderPipeline!!.addShaderPostProcessingStep(shader)
+            }
+        }
+    }
+
+    class OverrideTheme(private val theme: () -> Theme) : EncounterBehaviour() {
+
+        override fun overrideTheme(): () -> Theme = theme
+    }
+
+    object Fog : EncounterBehaviour() {
+
+        override fun modifyChosenEnemyAction(enemyAction: NextEnemyAction): NextEnemyAction = when (enemyAction) {
+            is NextEnemyAction.ShownEnemyAction if (enemyAction.action.isSpecial) -> {
+                NextEnemyAction.HiddenEnemyAction(enemyAction.action)
+            }
+            else -> enemyAction
+        }
+    }
+
+    class MoneyForNothing : EncounterBehaviour() {
+
+        private var lastRotationCounter: Int = 0
+
+        override fun executeOnPlayerTurnStart(controller: GameController): Timeline = Timeline.later {
+            if (controller.turnCounter == 0) return@later
+            val rotationCounter = controller.revolverRotationCounter
+            val icon = (controller.screen as? RenderableScreen)
+                ?.namedActorOrNull("encounter_modifier_display_MoneyForNothing")
+                ?.let { { it } }
+            if (lastRotationCounter == rotationCounter) controller.gainReserves(2, icon)
+            lastRotationCounter = rotationCounter
+        }
+    }
+
+    object Drunk : EncounterBehaviour() {
+
+        override fun modifyDeck(deck: MutableList<Card>, controller: GameController) {
+            val numSwaps = deck.size / 5
+            val toSwap = deck.shuffled(controller.random).take(numSwaps * 2)
+            repeat(numSwaps) { i ->
+                // TODO: Descriptions broken, what about rotation direction / trait effects?
+                val index = i * 2
+                val first = toSwap[index]
+                val second = toSwap[index + 1]
+                val firstEffects = first.effects.toMutableList()
+                val secondEffects = second.effects.toMutableList()
+                first.clearEffects()
+                second.clearEffects()
+                first.addEffects(secondEffects)
+                second.addEffects(firstEffects)
+            }
+        }
+    }
+
+    class SneakAttack : EncounterBehaviour() {
+
+        private var isSneaky: Boolean = true
+
+        override fun executeAfterRevolverWasShot(
+            card: Card?,
+            controller: GameController
+        ): Timeline = Timeline.later {
+            if (card != null) isSneaky = false
+        }
+
+        override fun modifyChosenEnemyAction(enemyAction: NextEnemyAction): NextEnemyAction {
+            if (isSneaky) return NextEnemyAction.None
+            return enemyAction
+        }
+    }
+
+    object Unique : EncounterBehaviour() {
+
+        override fun modifyDeck(deck: MutableList<Card>, controller: GameController) {
+            val bulletType = CardType.fromString("bullet")
+            val hadBullets = mutableSetOf<String>()
+            deck.replaceAll { card ->
+                val name = card.name
+                if (name !in hadBullets) {
+                    hadBullets.add(name)
+                    return@replaceAll card
+                }
+                val bullet = controller.createCardFromType(bulletType)
+                bullet
+            }
+        }
+    }
+
+
     open fun update(controller: GameController) {}
 
     open fun onStart(controller: GameController) {}
@@ -353,4 +460,9 @@ abstract class EncounterBehaviour {
 
     open fun modifyReserves(controller: GameController, reserves: Int): Int = reserves
 
+    open fun modifyChosenEnemyAction(enemyAction: NextEnemyAction): NextEnemyAction = enemyAction
+
+    open fun overrideTheme(): (() -> Theme)? = null
+
+    open fun modifyDeck(deck: MutableList<Card>, controller: GameController) {}
 }

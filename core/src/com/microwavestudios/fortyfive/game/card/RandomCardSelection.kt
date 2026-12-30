@@ -1,6 +1,9 @@
 package com.microwavestudios.fortyfive.game.card
 
 import com.microwavestudios.fortyfive.config.ConfigFileManager
+import com.microwavestudios.fortyfive.game.Talisman
+import com.microwavestudios.fortyfive.game.TalismanFactory
+import com.microwavestudios.fortyfive.run.RunGeneratorConfig
 import com.microwavestudios.fortyfive.utils.random
 import com.microwavestudios.fortyfive.utils.zipIndexed
 import onj.value.OnjArray
@@ -12,11 +15,9 @@ import kotlin.random.Random
 object RandomCardSelection {
 
     val allCardPrototypes: List<CardPrototype> by lazy {
-        ConfigFileManager.loadCards(initializer =  {})
+        ConfigFileManager.loadCards(initializer = {})
     }
 
-    // TODO: should this function generate CardTypes instead of CardPrototypes? what if something wants to select
-    // cards with stamps?
     fun getRandomCards(
         typeNames: List<String>,
         nbrOfCards: Int,
@@ -24,9 +25,10 @@ object RandomCardSelection {
         difficulty: Int,
         random: Random = Random,
         unique: Boolean = true,
+        forDeck: List<CardPrototype>? = null
     ): List<CardPrototype> {
         require(nbrOfCards > 0) { "nbrOfCards must be positive" }
-        val cardsWithProbabilities = cardsWithProbabilities(typeNames, biome, difficulty).toMutableList()
+        val cardsWithProbabilities = cardsWithProbabilities(typeNames, biome, difficulty, forDeck).toMutableList()
         if (cardsWithProbabilities.size <= nbrOfCards && unique) return cardsWithProbabilities.map { it.first }
         val chosenCards = mutableListOf<CardPrototype>()
         var weightsSum = cardsWithProbabilities.sumOf { it.second }
@@ -56,8 +58,16 @@ object RandomCardSelection {
         typeNames: List<String>,
         biome: String,
         difficulty: Int,
+        forDeck: List<CardPrototype>?
     ): List<Pair<CardPrototype, Double>> {
-        val protos = allCardPrototypes.map { it.cleanCopy() }.toMutableList()
+        var prototypes = allCardPrototypes
+        if (forDeck != null) {
+            prototypes = prototypes.filter { toCheck ->
+                val otherCount = forDeck.count { it.name == toCheck.name }
+                otherCount < toCheck.deckMaximum
+            }
+        }
+        val protos = prototypes.map { it.cleanCopy() }.toMutableList()
         val changes = collectCardChanges(typeNames, biome, difficulty)
         val weights = MutableList(protos.size) { 1f }
         changes.forEach { it.applyEffects(protos, weights) }
@@ -91,6 +101,24 @@ object RandomCardSelection {
         }
         changesAcc.addAll(default)
         return changesAcc
+    }
+
+    fun getRandomTalisman(
+        hasTalismans: List<Talisman>,
+        majorDifficulty: Int,
+        random: Random
+    ): Talisman? {
+        val talismanConfig = RunGeneratorConfig.talismanPools
+        val relevantPool = talismanConfig
+            .entries
+            .filter { it.key <= majorDifficulty }
+            .maxByOrNull { it.key }
+        requireNotNull(relevantPool) { "no talisman pool for major difficulty: $majorDifficulty" }
+        val options = relevantPool.value.toMutableList()
+        options.removeAll(hasTalismans.map { it.name })
+        if (options.isEmpty()) return null
+        val chosen = options.random(random)
+        return TalismanFactory.getTalisman(chosen)
     }
 
 

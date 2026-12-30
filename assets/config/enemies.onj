@@ -75,7 +75,35 @@ enemyGroups: [
                 majorDifficulty: 2
             },
         ]
-    }
+    },
+    {
+        groupName: "Sniper",
+        title: "Sniper",
+        variants: [
+            {
+                name: "Sniper-1",
+                majorDifficulty: 1
+            },
+            {
+                name: "Sniper-2",
+                majorDifficulty: 2
+            },
+        ]
+    },
+    {
+        groupName: "Moon-Spirit",
+        title: "Moon Spirit",
+        variants: [
+            {
+                name: "Moon-Spirit-1",
+                majorDifficulty: 1
+            },
+//            {
+//                name: "Sniper-2",
+//                majorDifficulty: 2
+//            },
+        ]
+    },
 ],
 
 var outlaws = [
@@ -83,14 +111,16 @@ var outlaws = [
         name: "Outlaw-1",
         title: "Outlaw",
         texture: "enemy_outlaw",
-        baseHealth: 55,
+        inherentScale: 0.8,
+        shadowScale: 1.0,
+        baseHealth: 45,
         actions: [
             {
-                weight: 10#actionVal,
-                action: action_damage(6, 10, false)
+                weight: 7#actionVal,
+                action: action_damage(5, 7, false)
             },
             {
-                weight: 4#actionVal,
+                weight: 5#actionVal,
                 action: action_shield(8, 11)
             },
             {
@@ -107,18 +137,20 @@ var outlaws = [
         name: "Outlaw-2",
         title: "Outlaw",
         texture: "enemy_outlaw",
+        inherentScale: 0.8,
+        shadowScale: 1.0,
         baseHealth: 70,
         actions: [
             {
-                weight: 10#actionVal,
-                action: action_damage(8, 13, false)
+                weight: 7#actionVal,
+                action: action_damage(8, 11, false)
             },
             {
                 weight: 5#actionVal,
-                action: action_damage(8, 13, true)
+                action: action_damage(8, 11, true)
             },
             {
-                weight: 4#actionVal,
+                weight: 6#actionVal,
                 action: action_shield(11, 15)
             },
             {
@@ -127,7 +159,7 @@ var outlaws = [
                     curEnemyHealth() lessThan enemyBaseHealthPercent(35.0)
                 ],
                 maxExecutions: 1,
-                action: action_damage(20, 25, false)
+                action: action_damage(17, 23, false)
             },
         ]
     },
@@ -137,30 +169,48 @@ var pyros = [
     {
         name: "Pyro-1",
         title: "Pyro",
-        baseHealth: 55,
+        baseHealth: 45,
         texture: "enemy_pyro",
+        inherentScale: 0.7,
+        shadowScale: 1.0,
+        passives: [ heatRepellent() ],
         actions: [
             {
-                weight: 22#actionVal,
-                action: action_damage(5, 8, false)
+                weight: 12#actionVal,
+                action: action_damage(5, 7, false)
             },
             {
                 weight: 4#actionVal,
-                action: action_parryableBurning(8, 14),
+                action: action_parryableBurning(8, 12),
                 overrideTitle: "Pyro-dmg"
             },
             {
-                weight: 4#actionVal,
-                action: action_passiveEffect(heatRepellent()),
-                overrideTitle: "Heat Repellent",
-                overrideDescription: "The enemy gives itself $status$HEAT REPELLENT$status$ for the remainder of the encounter",
-                maxExecutions: 1
+                weight: 15#actionVal,
+                selectionConditions: [
+                    value.countPlayerStatusEffectParams#actionVal moreThan 3#actionVal
+                ],
+                action: action_variableDamage(
+                    value.countPlayerStatusEffectParams#actionVal,
+                    false,
+                    "The damage of this attack is equal to the sum of all the parameters of the Status Effects you have"
+                ),
+                overrideSecondaryIcon: "scaling_damage_pyro_icon",
             },
             {
                 weight: 8#actionVal,
                 action: action_givePlayerStatus(burningPlayer(3#val, 0.5, false)),
+                variants: [
+                    $Normal { weight: 8#actionVal },
+                    $Hidden { weight: 4#actionVal },
+                    $DmgHybrid {
+                        weight: if(enemyAlone(), 12#actionVal, 4#actionVal),
+                        min: 5,
+                        max: 7,
+                        isPiercing: false
+                    }
+                ],
                 overrideTitle: "You get Burning!",
-            }
+            },
         ]
     },
     {
@@ -168,13 +218,16 @@ var pyros = [
         title: "Pyro",
         baseHealth: 80,
         texture: "enemy_pyro",
+        inherentScale: 0.7,
+        shadowScale: 1.0,
+        passives: [ heatRepellent() ],
         actions: [
             {
-                weight: 22#actionVal,
+                weight: 9#actionVal,
                 action: action_damage(8, 12, false)
             },
             {
-                weight: 4000#actionVal,
+                weight: 15#actionVal,
                 selectionConditions: [
                     value.countPlayerStatusEffectParams#actionVal moreThan 3#actionVal
                 ],
@@ -187,7 +240,7 @@ var pyros = [
             },
             {
                 weight: 4#actionVal,
-                action: action_parryableBurning(10, 16),
+                action: action_parryableBurning(9, 14),
                 overrideTitle: "Pyro-dmg"
             },
             {
@@ -195,20 +248,33 @@ var pyros = [
                 action: action_givePlayerCard("scorchingBullet"#card),
                 overrideTitle: "Hot Potato",
                 overrideIcon: "hot_potato_icon",
+                variants: [
+                    $Normal { weight: 10#actionVal },
+                    $Hidden { weight: 4#actionVal },
+                    $DmgCombo {
+                        weight: 7#actionVal,
+                        min: 6,
+                        max: 10,
+                        isPiercing: false
+                    }
+                ],
                 maxExecutions: 2
-            },
-            {
-                weight: 4#actionVal,
-                action: action_passiveEffect(heatRepellent()),
-                overrideTitle: "Heat Repellent",
-                overrideDescription: "The enemy gives itself $status$HEAT REPELLENT$status$ for the remainder of the encounter",
-                maxExecutions: 1
             },
             {
                 weight: 8#actionVal,
                 action: action_givePlayerStatus(burningPlayer(4#val, 0.5, false)),
+                variants: [
+                    $Normal { weight: 5#actionVal },
+                    $Hidden { weight: 9#actionVal },
+                    $DmgHybrid {
+                        weight: if(enemyAlone(), 20#actionVal, 10#actionVal),
+                        min: 5,
+                        max: 7,
+                        isPiercing: false
+                    }
+                ],
                 overrideTitle: "You get Burning!",
-            }
+            },
         ]
     }
 ];
@@ -218,7 +284,10 @@ var witches = [
         name: "Witch-1",
         title: "Witch",
         texture: "enemy_witch",
-        baseHealth: 60,
+        inherentScale: 1.0,
+        shadowScale: 0.8,
+        baseHealth: 50,
+        passives: [ wardOfTheWitch() ],
         actions: [
             {
                 weight: 8#actionVal,
@@ -228,10 +297,7 @@ var witches = [
                 weight: 4#actionVal,
                 action: action_bewitchedLeftRight(),
                 variants: [
-                    {
-                        weight: 1,
-                        hidden: true
-                    }
+                     $Hidden { weight: 1#actionVal }
                 ],
             },
             {
@@ -242,12 +308,6 @@ var witches = [
                     "The damage of this attack is equal to the amount of times the revolver rotated this turn times three"
                 ),
                 overrideSecondaryIcon: "scaling_damage_witch_icon"
-            },
-            {
-                weight: 4#actionVal,
-                action: action_passiveEffect(wardOfTheWitch()),
-                overrideTitle: "Ward of the Witch",
-                overrideDescription: "The enemy gives itself $status$WARD OF THE WITCH$status$ for the next turn",
             },
         ]
     },
@@ -255,20 +315,20 @@ var witches = [
         name: "Witch-2",
         title: "Witch",
         texture: "enemy_witch",
+        inherentScale: 1.0,
+        shadowScale: 0.8,
         baseHealth: 90,
+        passives: [ wardOfTheWitch() ],
         actions: [
             {
                 weight: 8#actionVal,
-                action: action_damage(8, 12, false)
+                action: action_damage(8, 11, false)
             },
             {
                 weight: 5#actionVal,
                 action: action_bewitchedLeftRight(),
                 variants: [
-                    {
-                        weight: 1,
-                        hidden: true
-                    }
+                    $Hidden { weight: 1#actionVal }
                 ],
             },
             {
@@ -279,12 +339,6 @@ var witches = [
                     "The damage of this attack is equal to the amount of times the revolver rotated this turn times three"
                 ),
                 overrideSecondaryIcon: "scaling_damage_witch_icon"
-            },
-            {
-                weight: 4#actionVal,
-                action: action_passiveEffect(wardOfTheWitch()),
-                overrideTitle: "Ward of the Witch",
-                overrideDescription: "The enemy gives itself $status$WARD OF THE WITCH$status$ for the next turn",
             },
         ]
     },
@@ -295,22 +349,18 @@ var fangs = [
         name: "The-Fangs-1",
         title: "The Fangs",
         texture: "enemy_the_fangs",
+        inherentScale: 0.8,
+        shadowScale: 1.3,
         baseHealth: 45,
+        passives: [ poisonImmunity() ],
         actions: [
             {
                 weight: 5#actionVal,
-                action: action_damage(6, 10, false)
+                action: action_damage(5, 8, false)
             },
             {
                 weight: 3#actionVal,
                 action: action_shield(7, 10)
-            },
-            {
-                weight: 6#actionVal,
-                action: action_passiveEffect(poisonImmunity(1#val, true)),
-                overrideTitle: "Poison Immunity",
-                overrideDescription: "The enemy gives itself $status$POISON IMMUNITY$status$ for the remainder of the encounter",
-                maxExecutions: 1
             },
             {
                 weight: 7#actionVal,
@@ -326,22 +376,18 @@ var fangs = [
         name: "The-Fangs-2",
         title: "The Fangs",
         texture: "enemy_the_fangs",
+        inherentScale: 0.8,
+        shadowScale: 1.3,
         baseHealth: 80,
+        passives: [ poisonImmunity() ],
         actions: [
             {
                 weight: 8#actionVal,
-                action: action_damage(8, 12, false)
+                action: action_damage(8, 10, false)
             },
             {
-                weight: 6#actionVal,
+                weight: 4#actionVal,
                 action: action_shield(9, 13)
-            },
-            {
-                weight: 6#actionVal,
-                action: action_passiveEffect(poisonImmunity(1#val, true)),
-                overrideTitle: "Poison Immunity",
-                overrideDescription: "The enemy gives itself $status$POISON IMMUNITY$status$ for the remainder of the encounter",
-                maxExecutions: 1
             },
             {
                 weight: 5#actionVal,
@@ -349,7 +395,7 @@ var fangs = [
             },
             {
                 weight: 4#actionVal,
-                action: action_parryablePoison(9, 15)
+                action: action_parryablePoison(9, 11)
             },
         ]
     },
@@ -360,58 +406,285 @@ var scarecrows = [
         name: "Scarecrow-1",
         title: "Scarecrow",
         texture: "enemy_scarecrow",
-        baseHealth: 55,
+        inherentScale: 0.9,
+        shadowScale: 0.6,
+        baseHealth: 40,
+        passives: [ deterringAura() ],
         actions: [
             {
-                weight: 9#actionVal,
-                action: action_damage(6, 10, false)
+                weight: 6#actionVal,
+                action: action_damage(5, 7, false)
             },
             {
-                weight: 3#actionVal,
-                action: action_passiveEffect(ominous(2#val, 1#val, true)),
+                weight: 5#actionVal,
+                action: action_giveEffectSelf(ominous(2#val, 1#val, false)),
                 overrideTitle: "Ominous",
-                overrideDescription: "The enemy gives itself $status$OMINOUS$status$ for the remainder of the encounter",
-                maxExecutions: 1,
-            },
-            {
-                weight: 4#actionVal,
-                action: action_passiveEffect(deterringAura()),
-                overrideTitle: "Deterring Aura",
-                overrideDescription: "The enemy gives itself $status$DETERRING AURA$status$ for the next turn",
+                overrideDescription: "The enemy gives itself $status$OMINOUS$status$",
             },
             {
                 weight: 4#actionVal,
                 action: action_withoutAHeart(),
-            }
+            },
+            {
+                weight: largeNumber#actionVal,
+                selectionConditions: [
+                    curEnemyHealth() lessThan enemyBaseHealthPercent(35.0)
+                ],
+                variants: [
+                    $DmgHybrid {
+                        weight: 1#actionVal,
+                        min: 5,
+                        max: 7,
+                        isPiercing: false
+                    }
+                ],
+                action: action_damage(5, 7, false)
+            },
         ]
     },
     {
         name: "Scarecrow-2",
         title: "Scarecrow",
         texture: "enemy_scarecrow",
+        inherentScale: 0.9,
+        shadowScale: 0.6,
         baseHealth: 80,
+        passives: [ deterringAura() ],
         actions: [
             {
                 weight: 10#actionVal,
-                action: action_damage(9, 15, false)
+                action: action_damage(8, 11, false)
             },
             {
                 weight: 3#actionVal,
-                action: action_passiveEffect(ominous(2#val, 1#val, true)),
+                action: action_giveEffectSelf(ominous(2#val, 1#val, true)), // TODO: fix
                 overrideTitle: "Ominous",
                 overrideDescription: "The enemy gives itself $status$OMINOUS$status$ for the remainder of the encounter",
                 maxExecutions: 1,
             },
             {
                 weight: 4#actionVal,
-                action: action_passiveEffect(deterringAura()),
-                overrideTitle: "Deterring Aura",
-                overrideDescription: "The enemy gives itself $status$DETERRING AURA$status$ for the next turn",
+                action: action_withoutAHeart(),
             },
             {
-                weight: 4#actionVal,
-                action: action_withoutAHeart(),
-            }
+                weight: largeNumber#actionVal,
+                selectionConditions: [
+                    curEnemyHealth() lessThan enemyBaseHealthPercent(35.0)
+                ],
+                variants: [
+                    $DmgHybrid {
+                        weight: 1#actionVal,
+                        min: 8,
+                        max: 11,
+                        isPiercing: false
+                    }
+                ],
+                action: action_damage(8, 11, false)
+            },
+        ]
+    },
+];
+
+var snipers = [
+    {
+        name: "Sniper-1",
+        title: "Sniper",
+        texture: "enemy_sniper",
+        inherentScale: 1.0,
+        shadowScale: 0.9,
+        baseHealth: 60,
+        passives: [ hawkeye() ],
+        actions: [
+            {
+                weight: if(enemyAlone(), 8#actionVal, 4#actionVal),
+                action: action_damage(6, 8, false)
+            },
+            {
+                weight: 20#actionVal,
+                selectionConditions: [
+                    // at least 2 cards in the hand that arent marked (plus 2 drawn on turn begin, just after the condition is checked)
+                    countCards(
+                        inZone(zone.hand) and not(isMarked())
+                    )#actionVal atLeast 2#actionVal
+                ],
+                variants: [
+                    $Normal { weight: 5#actionVal },
+                    $DmgHybrid {
+                        weight: if(enemyAlone(), 8#actionVal, 3#actionVal),
+                        min: 6,
+                        max: 10,
+                        isPiercing: false
+                    }
+                ],
+                action: action_targetMarked(4)
+            },
+            {
+                weight: if(
+                    countCards(isMarked())#actionVal atLeast 4#actionVal,
+                    20#actionVal,
+                    5#actionVal,
+                ),
+                selectionConditions: [
+                    countCards(isMarked())#actionVal atLeast 1#actionVal
+                ],
+                action: action_targetEliminated()
+            },
+            {
+                weight: if(
+                    sumDamageValues(inZone(zone.hand) and isMarked())#actionVal moreThan 20#actionVal,
+                    30#actionVal, // more likely if it potentially deals more than 20 dmg
+                    20#actionVal
+                ),
+                selectionConditions: [
+                    sumDamageValues(inZone(zone.hand) and isMarked())#actionVal moreThan 7#actionVal
+                ],
+                action: action_variableDamage(
+                    sumDamageValues(inZone(zone.hand) and isMarked())#actionVal,
+                    false,
+                    "The dmg of this attack is equal to the sum of all dmg values of all marked cards in the hand"
+                ),
+                overrideSecondaryIcon: "target_marked_icon" // temporary
+            },
+        ]
+    },
+    {
+        name: "Sniper-2",
+        title: "Sniper",
+        texture: "enemy_sniper",
+        inherentScale: 1.0,
+        shadowScale: 0.9,
+        baseHealth: 80,
+        passives: [ hawkeye() ],
+        actions: [
+            {
+                weight: if(enemyAlone(), 8#actionVal, 4#actionVal),
+                action: action_damage(8, 10, false)
+            },
+            {
+                weight: 20#actionVal,
+                selectionConditions: [
+                    // at least 2 cards in the hand that arent marked (plus 2 drawn on turn begin, just after the condition is checked)
+                    countCards(
+                        inZone(zone.hand) and not(isMarked())
+                    )#actionVal atLeast 2#actionVal
+                ],
+                variants: [
+                    $Normal { weight: 5#actionVal },
+                    $DmgHybrid {
+                        weight: if(enemyAlone(), 15#actionVal, 6#actionVal),
+                        min: 8,
+                        max: 10,
+                        isPiercing: false
+                    }
+                ],
+                action: action_targetMarked(4)
+            },
+            {
+                weight: if(
+                    countCards(isMarked())#actionVal atLeast 4#actionVal,
+                    20#actionVal,
+                    5#actionVal,
+                ),
+                selectionConditions: [
+                    countCards(isMarked())#actionVal atLeast 1#actionVal
+                ],
+                action: action_targetEliminated()
+            },
+            {
+                weight: if(
+                    sumDamageValues(inZone(zone.hand) and isMarked())#actionVal moreThan 20#actionVal,
+                    50#actionVal, // very likely if it potentially deals more than 20 dmg
+                    20#actionVal
+                ),
+                selectionConditions: [
+                    sumDamageValues(inZone(zone.hand) and isMarked())#actionVal moreThan 7#actionVal
+                ],
+                action: action_variableDamage(
+                    sumDamageValues(inZone(zone.hand) and isMarked())#actionVal,
+                    false,
+                    "The dmg of this attack is equal to the sum of all dmg values of all marked cards in the hand"
+                ),
+                overrideSecondaryIcon: "target_marked_icon" // temporary
+            },
+        ]
+    },
+];
+
+var moonSpirits = [
+    {
+        name: "Moon-Spirit-1",
+        title: "Moon Spirit",
+        texture: "enemy_moon_spirit",
+        inherentScale: 0.7,
+        shadowScale: 1.2,
+        baseHealth: 80,
+        passives: [ ethereal(), defiant(2#val) ],
+        actions: [
+            {
+                weight: 1#actionVal,
+                action: action_damage(6, 8, false),
+                selectionConditions: [ actionCycle(3, 1) ]
+            },
+            {
+                weight: 1#actionVal,
+                action: action_moonBlessing(6),
+                variants: [
+                    $DmgHybrid {
+                        weight: 1#actionVal,
+                        min: 3, max: 5,
+                        isPiercing: false
+                    }
+                ],
+                selectionConditions: [ actionCycle(3, 2), enemyNotAlone() ]
+            },
+            {
+                weight: 1#actionVal,
+                action: action_damage(6, 8, false),
+                selectionConditions: [ actionCycle(3, 2), enemyAlone() ]
+            },
+            {
+                weight: 1#actionVal,
+                action: action_givePlayerStatus(fatigue(2#val, 1#val)),
+                selectionConditions: [ actionCycle(3, 3) ]
+            },
+        ]
+    },
+    {
+        name: "Moon-Spirit-2",
+        title: "Moon Spirit",
+        texture: "enemy_moon_spirit",
+        inherentScale: 0.7,
+        shadowScale: 1.2,
+        baseHealth: 100,
+        passives: [ ethereal(), defiant(2#val) ],
+        actions: [
+            {
+                weight: 1#actionVal,
+                action: action_damage(8, 11, false),
+                selectionConditions: [ actionCycle(3, 1) ]
+            },
+            {
+                weight: 1#actionVal,
+                action: action_moonBlessing(10),
+                variants: [
+                    $DmgHybrid {
+                        weight: 1#actionVal,
+                        min: 4, max: 8,
+                        isPiercing: false
+                    }
+                ],
+                selectionConditions: [ actionCycle(3, 2), enemyNotAlone() ]
+            },
+            {
+                weight: 1#actionVal,
+                action: action_damage(8, 11, false),
+                selectionConditions: [ actionCycle(3, 2), enemyAlone() ]
+            },
+            {
+                weight: 1#actionVal,
+                action: action_givePlayerStatus(fatigue(3#val, 1#val)),
+                selectionConditions: [ actionCycle(3, 3) ]
+            },
         ]
     },
 ];
@@ -423,6 +696,8 @@ enemies: [
         title: "Outlaw",
         baseHealth: 50,
         texture: "enemy_outlaw",
+        inherentScale: 0.8,
+        shadowScale: 1.0,
         actions: []
     },
 
@@ -431,6 +706,8 @@ enemies: [
     ...witches,
     ...fangs,
     ...scarecrows,
+    ...snipers,
+    ...moonSpirits,
 
 /////////////////////////////////////////////////////////////////////////////////////////////
 /////////////////////////////////////////////////////////////////////////////////////////////
@@ -441,6 +718,8 @@ enemies: [
         title: "Scarecrow",
         baseHealth: 30,
         texture: "enemy_outlaw",
+        inherentScale: 0.8,
+        shadowScale: 1.0,
         actions: []
     },
     {
@@ -448,6 +727,8 @@ enemies: [
         title: "Outlaw",
         baseHealth: 25,
         texture: "enemy_outlaw",
+        inherentScale: 0.8,
+        shadowScale: 1.0,
         actions: [
             {
                 weight: 1#actionVal,
@@ -461,6 +742,8 @@ enemies: [
         title: "Outlaw",
         baseHealth: 45,
         texture: "enemy_outlaw",
+        inherentScale: 0.8,
+        shadowScale: 1.0,
         actions: [
             {
                 weight: 1#actionVal,
@@ -474,6 +757,8 @@ enemies: [
         title: "Outlaw",
         baseHealth: 42,
         texture: "enemy_outlaw",
+        inherentScale: 0.8,
+        shadowScale: 1.0,
         actions: [
             {
                 weight: 1#actionVal,
@@ -487,6 +772,8 @@ enemies: [
         title: "Outlaw",
         baseHealth: 55,
         texture: "enemy_outlaw",
+        inherentScale: 0.8,
+        shadowScale: 1.0,
         actions: [
             {
                 weight: 1#actionVal,
@@ -500,6 +787,8 @@ enemies: [
         title: "Outlaw",
         baseHealth: 75,
         texture: "enemy_outlaw",
+        inherentScale: 0.8,
+        shadowScale: 1.0,
         actions: [
             {
                 weight: 1#actionVal,

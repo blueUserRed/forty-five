@@ -8,12 +8,9 @@ import com.microwavestudios.fortyfive.game.StatusEffect
 import com.microwavestudios.fortyfive.game.card.Card
 import com.microwavestudios.fortyfive.game.card.CardType
 import com.microwavestudios.fortyfive.game.enemy.Enemy
-import com.microwavestudios.fortyfive.game.widgets.Afterlife
-import com.microwavestudios.fortyfive.game.widgets.CardHand
 import com.microwavestudios.fortyfive.game.widgets.IAfterlife
 import com.microwavestudios.fortyfive.game.widgets.ICardHand
 import com.microwavestudios.fortyfive.game.widgets.IRevolver
-import com.microwavestudios.fortyfive.game.widgets.Revolver
 import com.microwavestudios.fortyfive.screen.IScreen
 import com.microwavestudios.fortyfive.utils.EventPipeline
 import com.microwavestudios.fortyfive.utils.Promise
@@ -164,6 +161,8 @@ interface GameController {
 
     fun removeEnemyStatusEffect(enemy: Enemy, effect: StatusEffect): Timeline
 
+    fun healEnemy(enemy: Enemy, amount: Int): Timeline
+
     /**
      * puts a specific [card] from the stack into the hand
      */
@@ -184,7 +183,12 @@ interface GameController {
     /**
      * take a bullet from the revolver and put it under the stack
      */
-    fun putBulletFromRevolverUnderTheStackTimeline(card: Card): Timeline
+    fun putCardFromRevolverUnderTheStackTimeline(card: Card): Timeline
+
+    /**
+     * take a bullet from the hand and put it under the stack
+     */
+    fun putCardFromHandUnderTheStackTimeline(card: Card): Timeline
 
     /**
      * puts [amount] of cards with name [cardType] directly into the afterlife
