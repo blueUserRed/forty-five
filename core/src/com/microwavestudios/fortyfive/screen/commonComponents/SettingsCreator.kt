@@ -137,19 +137,19 @@ object SettingsCreator {
 
         reloadBox(creator, events, parentWidth, settings)
 
-        header(creator, "Controllers")
-        controllers(creator, events, parentWidth)
-        singleSettingSelector("Controller Vibration:", "controllerVibration")
-
         header(creator, "Audio")
         singleSettingSlider(creator, parentWidth, "Master Volume", "masterVolume", 0f, 1f)
         singleSettingSlider(creator, parentWidth, "Music", "musicVolume", 0f, 1f)
         singleSettingSlider(creator, parentWidth, "Sound Effects", "soundEffectsVolume", 0f, 1f)
 
+        header(creator, "Controllers")
+        controllers(creator, events, parentWidth)
+        singleSettingSelector("Controller Vibration:", "controllerVibration")
+
         header(creator, "General")
         singleSettingSelector("Show Screenshake:", "enableScreenShake")
         singleSettingSelector("Skip intro Screen:", "skipIntroScreen")
-        singleSettingSelector("Fullscreen:", "fullscreen")
+        singleSettingSelector("Fullscreen (use 'f' to toggle):", "fullscreen")
         singleSettingSelector("Use borderless window when in fullscreen:", "useBorderlessWindowFullscreen")
 
         header(creator, "Plugins")

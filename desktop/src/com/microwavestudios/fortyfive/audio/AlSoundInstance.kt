@@ -63,6 +63,7 @@ class AlSoundInstance(
     }
 
     override fun dispose() {
+        stop()
         AL11.alDeleteSources(sourceId)
     }
 

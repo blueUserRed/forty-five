@@ -54,9 +54,10 @@ class GlobalSave : IGlobalSave {
         musicVolume = 1f,
         masterVolume = 0.5f,
         enableScreenShake = true,
+        reduceEffects = false,
         skipIntroScreen = false,
         lastUsedProfile = null,
-        useBorderlessWindowFullscreen = true,
+        useBorderlessWindowFullscreen = false,
         fullscreen = true,
         enableControllerVibration = true,
         pluginConfig = mutableListOf()
@@ -102,35 +103,41 @@ class GlobalSave : IGlobalSave {
     }
 
     override fun readFromDisk() {
+        var didMigration = false
         try {
             val file = File(savePath)
-            val onj = OnjParser.parseFile(file)
+            var onj = OnjParser.parseFile(file)
             onj as OnjObject
-            val readVersion = onj.getOr<Long?>("version", null)
+            val readVersion = onj.getOr<Long?>("version", null)?.toInt()
             if (readVersion == null) {
                 FortyFive.logger.warn(logTag, "global save misses version")
                 return
             }
-            if (readVersion.toInt() != globalSaveVersion) {
-                FortyFive.logger.warn(logTag, "global save version mismatch: $readVersion != $globalSaveVersion")
-                return
+            if (readVersion != currentVersion) {
+                FortyFive.logger.warn(logTag, "global save version mismatch: $readVersion != $currentVersion")
+                val migration = GlobalSaveMigration.findMigration(readVersion, currentVersion)
+                if (migration == null) {
+                    FortyFive.logger.warn(logTag, "no migration found")
+                    return
+                }
+                FortyFive.logger.warn(logTag, "Found possible migration")
+                didMigration = true
+                onj = migration.migrate(onj)
             }
             val result = globalSaveSchema.check(onj)
             if (result != null) {
                 FortyFive.logger.warn(logTag, "global save doesn't match schema:\n$result")
+                throw IOException()
             }
             data = GlobalSaveData.fromOnj(onj)
             FortyFive.soundPlayer.soundEffectVolume = soundEffectVolume
             FortyFive.soundPlayer.musicVolume = musicVolume
             FortyFive.soundPlayer.masterVolume = masterVolume
-        } catch (e: IOException) {
+        } catch (e: Exception) {
             FortyFive.logger.warn(logTag, "Read of global save file failed")
             FortyFive.logger.stackTrace(e)
-        } catch (e: OnjParserException) {
-            FortyFive.logger.warn(logTag, "Couldn't parse global save file")
-            FortyFive.logger.stackTrace(e)
         }
-        dirty = false
+        dirty = didMigration
     }
 
     override fun write() {
@@ -207,6 +214,7 @@ class GlobalSave : IGlobalSave {
         var musicVolume: Float,
         var masterVolume: Float,
         var enableScreenShake: Boolean,
+        var reduceEffects: Boolean,
         var skipIntroScreen: Boolean,
         var lastUsedProfile: String?,
         var useBorderlessWindowFullscreen: Boolean,
@@ -216,11 +224,12 @@ class GlobalSave : IGlobalSave {
     ) {
 
         fun asOnj(): OnjObject = buildOnjObject {
-            "version" with globalSaveVersion
+            "version" with currentVersion
             "soundEffectVolume" with soundEffectVolume
             "musicVolume" with musicVolume
             "masterVolume" with masterVolume
             "enableScreenShake" with enableScreenShake
+            "reduceEffects" with reduceEffects
             "skipIntroScreen" with skipIntroScreen
             "lastUsedProfile" with lastUsedProfile
             "useBorderlessWindowFullscreen" with useBorderlessWindowFullscreen
@@ -236,6 +245,7 @@ class GlobalSave : IGlobalSave {
                 onj.get<Double>("musicVolume").toFloat(),
                 onj.get<Double>("masterVolume").toFloat(),
                 onj.get<Boolean>("enableScreenShake"),
+                onj.get<Boolean>("reduceEffects"),
                 onj.get<Boolean>("skipIntroScreen"),
                 onj.get<String?>("lastUsedProfile"),
                 onj.get<Boolean>("useBorderlessWindowFullscreen"),
@@ -292,7 +302,8 @@ class GlobalSave : IGlobalSave {
     }
 
     companion object {
-        const val globalSaveVersion: Int = 0
+        const val currentVersion: Int = 1
+
         const val savePath: String = "profiles/global_save.onj"
         private const val logTag = "GlobalSave"
 

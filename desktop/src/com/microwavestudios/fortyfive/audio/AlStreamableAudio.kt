@@ -154,6 +154,7 @@ class AlStreamableAudio(
     }
 
     override fun dispose() {
+        stop()
         buffers.forEach { buffer ->
             AL11.alDeleteBuffers(buffer)
         }
