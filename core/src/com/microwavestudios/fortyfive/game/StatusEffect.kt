@@ -614,9 +614,8 @@ class Fatigue(initialDamage: Int, initialTurns: Int) : StatusEffect("fatigue_ico
 
     override fun canStackWith(other: StatusEffect): Boolean = other is Fatigue
 
-    private fun updateParams(newDamage: Int, newTurns: Int) {
+    private fun updateDamage(newDamage: Int) {
         damage = newDamage
-        turns = newTurns
         changeCounter++
         val counter = changeCounter
         controller.allCards.forEach { card ->
@@ -634,12 +633,17 @@ class Fatigue(initialDamage: Int, initialTurns: Int) : StatusEffect("fatigue_ico
     }
 
     override fun onEffectStart(target: StatusEffectTarget): Timeline = Timeline.later {
-        updateParams(damage, turns)
+        updateDamage(damage)
+    }
+
+    override fun executeOnEndTurn(target: StatusEffectTarget): Timeline = Timeline.later {
+        turns = (turns - 1).coerceAtLeast(0)
     }
 
     override fun stack(other: StatusEffect) {
         other as Fatigue
-        updateParams(damage + other.damage, turns + other.turns)
+        turns += other.turns
+        updateDamage(damage + other.damage)
     }
 
     override fun isStillValid(): Boolean = turns > 0
@@ -649,7 +653,8 @@ class Fatigue(initialDamage: Int, initialTurns: Int) : StatusEffect("fatigue_ico
     override fun equals(other: Any?): Boolean = other is Fatigue
 
     override fun increment(amount: Int) {
-        updateParams(damage + amount, turns + amount)
+        turns += amount
+        updateDamage(damage + amount)
     }
 
     override fun parameterSum(): Int = turns + damage

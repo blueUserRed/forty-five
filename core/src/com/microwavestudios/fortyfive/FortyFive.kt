@@ -256,7 +256,6 @@ object FortyFive : Game() {
             registerNamespace("SpecialEvent", SpecialEventNamespace)
         }
         ConfigFileManager.init()
-        TemplateString.init()
         logger.init()
         profileManager.init()
         steamHandler = SteamHandler()
@@ -272,7 +271,7 @@ object FortyFive : Game() {
         resourceManager.init()
         if (serviceThread.state == Thread.State.NEW) serviceThread.start()
         cardTextureManager.init()
-        if (logger.versionTag != "--dev--") return
+        if (logger.version.build != "--dev--") return
         File(".onj").mkdirs()
         OnjConfig.dumpOnjEnv(File(".onj/forty-five.onjenv"))
     }

@@ -360,7 +360,6 @@ class ShopScreen : ScreenCreator() {
                     npc.displayName,
                     Colors.FortyWhite,
                     64,
-                    isTemplate = true
                 ) {
                     setAlignment(Align.left)
                     syncDimensions()

@@ -451,6 +451,7 @@ class GameControllerImpl(
         }
         gameEvents.watchFor<Events.StatusEffectAppliedEvent> { event ->
             event.append {
+                if (event.stacked) return@append
                 val target = event.getStatusEffectTarget()
                 event.statusEffect.onEffectStart(target)?.let { include(it) }
             }
@@ -983,12 +984,13 @@ class GameControllerImpl(
         include(timelines.collectTimeline())
         later {
             if (dontApplyEffectPromise.isResolved) return@later
-            enemy.applyEffect(statusEffect, controller)
+            if (enemy.isDefeated) return@later
+            val stacked = enemy.applyEffect(statusEffect, controller)
             val info = createTriggerInfo(null, sourceCard = source)
-            val event = Events.StatusEffectAppliedEvent(statusEffect, enemy, info)
+            val event = Events.StatusEffectAppliedEvent(statusEffect, enemy, stacked, info)
             gameEvents.fire(event)
-            include(event.createTimeline())
             val situation = GameSituation.EnemyStatusEffectsChanged(enemy, statusEffect, true)
+            include(event.createTimeline())
             include(checkTrigger(situation, info))
         }
     } }
@@ -1092,7 +1094,7 @@ class GameControllerImpl(
                 gameEvents.fire(Events.AddedPlayerStatusEffect(effect)) // separate event for UI purposes
             }
             val info = createTriggerInfo(null, sourceCard = source)
-            val event = Events.StatusEffectAppliedEvent(effect, null, info)
+            val event = Events.StatusEffectAppliedEvent(effect, null, stacked, info)
             gameEvents.fire(event)
             include(event.createTimeline())
         }
@@ -1971,6 +1973,7 @@ class GameControllerImpl(
         data class StatusEffectAppliedEvent(
             val statusEffect: StatusEffect,
             val enemy: Enemy?,
+            val stacked: Boolean,
             val triggerInformation: TriggerInformation,
         ) : TimelineBuildingEvent() {
 

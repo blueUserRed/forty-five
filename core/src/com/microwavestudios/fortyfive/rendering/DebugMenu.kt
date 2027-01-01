@@ -152,7 +152,7 @@ class BaseInfosDebugMenuPage : DebugMenuPage("Basic infos") {
 
     override fun getText(screen: RenderableScreen) = """
         fps: ${Gdx.graphics.framesPerSecond}
-        version: ${FortyFive.logger.versionTag}
+        version: ${FortyFive.logger.version}
         15s render lagSpike: ${FortyFive.renderTimes.max()}ms
         15s avg. render time: ${FortyFive.renderTimes.average().toInt()}ms
     """.trimIndent()

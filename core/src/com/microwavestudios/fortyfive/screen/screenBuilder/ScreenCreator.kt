@@ -33,7 +33,6 @@ import com.microwavestudios.fortyfive.screen.actors.*
 import com.microwavestudios.fortyfive.screen.commonComponents.PopupCreator.getSharedPopup
 import com.microwavestudios.fortyfive.screen.commonComponents.ToTitleScreenCreator
 import com.microwavestudios.fortyfive.utils.EventPipeline
-import com.microwavestudios.fortyfive.utils.TemplateString
 import com.microwavestudios.fortyfive.utils.Timeline
 import kotlin.contracts.ExperimentalContracts
 import kotlin.contracts.InvocationKind
@@ -381,7 +380,6 @@ abstract class ScreenCreator : ResourceBorrower {
         text: String,
         color: Color = Color.BLACK,
         fontSize: Int,
-        isTemplate: Boolean = false,
         backgroundHints: Array<String> = arrayOf(),
         builder: (@ScreenDslMarker NewLabel).() -> Unit = {}
     ): NewLabel {
@@ -392,7 +390,6 @@ abstract class ScreenCreator : ResourceBorrower {
         label.fontSize = fontSize
         label.fontColor = color
         label.fontGroup = font
-        if (isTemplate) label.template = TemplateString(text)
 
         this.addActor(label)
         builder(label)

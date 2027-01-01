@@ -116,19 +116,21 @@ class Enemy(
 
     /**
      * don't use directly; use [GameController.tryApplyStatusEffectToEnemyTimeline]
+     * @return true if the effect was stacked
      */
-    fun applyEffect(effect: StatusEffect, controller: GameController) {
-        if (isDefeated) return
+    fun applyEffect(effect: StatusEffect, controller: GameController): Boolean {
+        if (isDefeated) return false
         FortyFive.logger.debug(logTag, "status effect $effect applied to enemy")
         val effectToStack = statusEffects.find { it.canStackWith(effect) }
         if (effectToStack != null) {
             FortyFive.logger.debug(logTag, "stacked with $effectToStack")
             effectToStack.stack(effect)
-            return
+            return true
         }
         effect.start(controller)
         statusEffects.add(effect)
         enemyEvents.fire(StatusEffectAdded(effect))
+        return false
     }
 
     fun executeStatusEffectsOnTurnBegin(): Timeline = statusEffects

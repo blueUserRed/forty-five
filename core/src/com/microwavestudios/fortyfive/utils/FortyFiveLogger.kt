@@ -5,6 +5,7 @@ import com.microwavestudios.fortyfive.FortyFive
 import com.microwavestudios.fortyfive.config.ConfigFileManager
 import onj.value.OnjArray
 import onj.value.OnjNamedObject
+import onj.value.OnjObject
 import java.io.PrintStream
 import java.time.LocalDateTime
 import java.time.format.DateTimeFormatter
@@ -23,8 +24,7 @@ class FortyFiveLogger {
     private val messageTimeFormatter = DateTimeFormatter.ofPattern("HH:mm:ss.SSS")
     private val detailTimeFormatter = DateTimeFormatter.ofPattern("dd.MM.yyyy HH:mm:ss.SSS")
 
-    lateinit var versionTag: String
-        private set
+    lateinit var version: GameVersion
 
     /**
      * initializes the logger
@@ -42,13 +42,13 @@ class FortyFiveLogger {
             }
 
         logLevel = logLevelOrError(config.get<String>("logLevel"))
-        versionTag = config.get<String>("versionTag")
+        version = GameVersion.fromOnj(config.get<OnjObject>("version"))
 
         val time = detailTimeFormatter.format(LocalDateTime.now())
 
         writeln("""
            **** forty-five log
-           **** produced by version '$versionTag'
+           **** produced by version $version
            **** LogLevel is $logLevel
            **** time is $time
           

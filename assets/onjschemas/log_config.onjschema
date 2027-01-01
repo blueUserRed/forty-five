@@ -10,5 +10,8 @@ $LogTarget {
 }
 
 logTargets: $LogTarget[],
-versionTag: string,
+version: {
+    semVer: { major: int, minor: int, patch: int },
+    build: string
+},
 logLevel: string

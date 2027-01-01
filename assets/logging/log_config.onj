@@ -1,4 +1,6 @@
 
+use Common;
+
 logTargets: [
 
     $Console { },
@@ -7,5 +9,5 @@ logTargets: [
         path: "logging/forty-five.log"
     }
 ],
-versionTag: "--dev--",
+version: gameVersion("0.1.0"#semVer, "--dev--"),
 logLevel: "debug"

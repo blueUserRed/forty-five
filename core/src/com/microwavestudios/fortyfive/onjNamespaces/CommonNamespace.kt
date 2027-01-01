@@ -2,10 +2,12 @@ package com.microwavestudios.fortyfive.onjNamespaces
 
 import com.badlogic.gdx.graphics.Color
 import com.badlogic.gdx.math.Interpolation
+import com.microwavestudios.fortyfive.utils.SemVer
 import com.microwavestudios.fortyfive.utils.Utils
 import onj.builder.buildOnjObject
 import onj.customization.Namespace.*
 import onj.customization.OnjFunction.RegisterOnjFunction
+import onj.customization.OnjFunction.RegisterOnjFunction.OnjFunctionType
 import onj.value.*
 import kotlin.reflect.KClass
 
@@ -52,17 +54,25 @@ object CommonNamespace {
     @RegisterOnjFunction(schema = "params: [string]")
     fun interpolation(s: OnjString): OnjInterpolation = OnjInterpolation(Utils.interpolationOrError(s.value))
 
-    @RegisterOnjFunction(schema = "params: [string[]]")
-    fun advancedText(arr: OnjArray): OnjArray { // TODO: continue
-        val s = arr.value.joinToString { it.value as String }
-        return OnjArray(listOf())
-    }
-
-    @RegisterOnjFunction("params: [string,string]", RegisterOnjFunction.OnjFunctionType.OPERATOR)
+    @RegisterOnjFunction("params: [string,string]", OnjFunctionType.OPERATOR)
     fun plus(s: OnjString, s2: OnjString): OnjString = OnjString(s.value + s2.value)
 
     @RegisterOnjFunction("params: [int,*]")
     fun repeat(amount: OnjInt, value: OnjValue): OnjArray = OnjArray(List(amount.value.toInt()) { value })
+
+    @RegisterOnjFunction("params: [string]", type = OnjFunctionType.CONVERSION)
+    fun semVer(str: OnjString): OnjObject = buildOnjObject {
+        val semVer = SemVer.fromString(str.value)
+        "major" with semVer.major
+        "minor" with semVer.minor
+        "patch" with semVer.patch
+    }
+
+    @RegisterOnjFunction("params: [{major: int, minor: int, patch: int}, string]")
+    fun gameVersion(semVer: OnjObject, build: OnjString): OnjObject = buildOnjObject {
+        "semVer" with semVer
+        "build" with build
+    }
 
 }
 

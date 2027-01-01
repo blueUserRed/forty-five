@@ -16,7 +16,6 @@ import com.microwavestudios.fortyfive.rendering.BetterShader
 import com.microwavestudios.fortyfive.resources.FontResource
 import com.microwavestudios.fortyfive.resources.ResourceBorrower
 import com.microwavestudios.fortyfive.resources.ResourceHandle
-import com.microwavestudios.fortyfive.resources.ResourceManager
 import com.microwavestudios.fortyfive.screen.DropShadow
 import com.microwavestudios.fortyfive.screen.DropShadowActor
 import com.microwavestudios.fortyfive.screen.IScreen
@@ -24,7 +23,6 @@ import com.microwavestudios.fortyfive.screen.RenderableScreen
 import com.microwavestudios.fortyfive.utils.Colors
 import com.microwavestudios.fortyfive.utils.Promise
 import com.microwavestudios.fortyfive.utils.SubscribeableObserver
-import com.microwavestudios.fortyfive.utils.TemplateString
 import com.microwavestudios.fortyfive.utils.alpha
 import com.microwavestudios.fortyfive.utils.automaticResourceGetter
 import com.microwavestudios.fortyfive.utils.component1
@@ -144,7 +142,6 @@ open class NewLabel(
 
     var useShader: Boolean = true
 
-    var template: TemplateString? = null
     var skipTemplateTextCheck: Boolean = false
 
     init {
@@ -161,21 +158,12 @@ open class NewLabel(
 
     override fun draw(batch: Batch?, parentAlpha: Float) {
         updateAnimations()
-        updateTemplate()
         super.draw(batch, parentAlpha)
         if (batch == null) return
         validate()
         drawBackground(batch, parentAlpha)
         drawText(batch, parentAlpha)
         if (underline) drawUnderline(batch)
-    }
-
-    private fun updateTemplate() {
-        val template = template ?: return
-        val newString = template.string
-        if (text != newString && !skipTemplateTextCheck) {
-            setText(newString)
-        }
     }
 
     private fun drawUnderline(batch: Batch) {

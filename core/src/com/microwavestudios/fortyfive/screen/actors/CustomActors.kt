@@ -163,31 +163,6 @@ open class CustomLabel(
 
 }
 
-open class TemplateStringLabel(
-    screen: RenderableScreen,
-    var templateString: TemplateString,
-    labelStyle: LabelStyle,
-    isDistanceField: Boolean,
-    backgroundHints: Array<ResourceHandle> = arrayOf(),
-) : CustomLabel(
-    screen,
-    templateString.string,
-    labelStyle,
-    isDistanceField,
-    backgroundHints,
-) {
-
-    var skipTextCheck = false
-
-    override fun draw(batch: Batch?, parentAlpha: Float) {
-        val newString = templateString.string
-        if (!textEquals(newString) && !skipTextCheck) {
-            setText(newString)
-        }
-        super.draw(batch, parentAlpha)
-    }
-}
-
 /**
  * custom Image that implements functionality for z-indices and masking
  */
