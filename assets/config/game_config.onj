@@ -4,8 +4,12 @@ baseReserves: 4,
 softMaxCards: 12,
 hardMaxCards: 20,
 
-cardsToDrawInFirstRound: 6,
-cardsToDraw: 2,
+//cardsToDrawInFirstRound: 6,
+//cardsToDraw: 2,
+cardsToDrawInFirstRound: 5,
+cardsToDraw: 5,
+
+enableExperimentalHand: true,
 
 shotEmptyDamage: 5,
 

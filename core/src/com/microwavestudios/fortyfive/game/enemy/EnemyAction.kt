@@ -918,7 +918,8 @@ abstract class EnemyAction(protected val data: EnemyActionData?) {
                 when (card.zone) {
                     Zone.REVOLVER -> include(controller.putCardFromRevolverUnderTheStackTimeline(card))
                     Zone.HAND -> include(controller.putCardFromHandUnderTheStackTimeline(card))
-                    else -> {} // card effects could, in theory, destroy a marked card before it is put under the deck
+                    Zone.DISCARD -> include(controller.putCardFromDiscardPileUnderStackTimeline(card))
+                    else -> {}
                 }
             } }
         }

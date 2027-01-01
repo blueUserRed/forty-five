@@ -2042,6 +2042,10 @@ cards: [
                 effect: buffDmg(bSelectSelf(), 1#val)
             },
             {
+                trigger: leaveZone(zone.discard, onlySelfTriggers, false),
+                effect: buffDmg(bSelectSelf(), 1#val)
+            },
+            {
                 trigger: leaveZone(zone.hand, onlySelfTriggers, false),
                 effect: buffDmg(bSelectSelf(), 1#val)
             },

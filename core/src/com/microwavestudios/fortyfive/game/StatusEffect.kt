@@ -925,7 +925,7 @@ sealed class StatusEffectTarget {
                 effect, moveBy, scale, time
             )
             enemy.enemyEvents.fire(event)
-            return event.timeline.getOrError()
+            return event.timeline.getOr(Timeline.emptyTimeline)
         }
     }
 
@@ -955,7 +955,7 @@ sealed class StatusEffectTarget {
                 effect, moveBy, scale, time
             )
             controller.gameEvents.fire(event)
-            return event.timeline.getOrError()
+            return event.timeline.getOr(Timeline.emptyTimeline)
         }
     }
 

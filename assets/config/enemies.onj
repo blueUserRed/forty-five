@@ -98,10 +98,10 @@ enemyGroups: [
                 name: "Moon-Spirit-1",
                 majorDifficulty: 1
             },
-//            {
-//                name: "Sniper-2",
-//                majorDifficulty: 2
-//            },
+            {
+                name: "Moon-Spirit-2",
+                majorDifficulty: 2
+            },
         ]
     },
 ],
