@@ -808,6 +808,8 @@ class Ethereal : PassiveEnemyAction("ethereal_icon") {
         action { ignoreDamage = true }
     }
 
+    override fun getDisplayText(): String = if (ignoreDamage) "1" else "0"
+
     override fun equals(other: Any?): Boolean = other is Ethereal
 
     override fun toDisplayString(): String = statusTemplate("ETHEREAL")

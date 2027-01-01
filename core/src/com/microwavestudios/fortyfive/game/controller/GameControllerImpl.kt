@@ -1521,17 +1521,16 @@ class GameControllerImpl(
         val info = createTriggerInfo(card, sourceCard = card)
         val beforeEvent = Events.CardChangeZoneEvent(card, Zone.HAND, Zone.REVOLVER, before = true, info)
         later {
-            action {
-                FortyFive.logger.debug(logTag, "attempting to load bullet $card in revolver slot $slot")
-                cardInSlot = revolver.getCardInSlot(slot)
-                val blockedByCard = cardInSlot != null && !cardInSlot!!.canBeReplaced(controller, card)
-                val shouldSkip = !card.allowsEnteringGame(controller, slot)
-                        || blockedByCard
-                        || !tryPay(card.baseCost, card.presentation.animTarget())
-                if (!shouldSkip) return@action
-                FortyFive.soundPlayer.situation("not_allowed", screen)
-                skip = true
-            }
+            FortyFive.logger.debug(logTag, "attempting to load bullet $card in revolver slot $slot")
+            cardInSlot = revolver.getCardInSlot(slot)
+            val cost = card.curCost(controller)
+            val blockedByCard = cardInSlot != null && !cardInSlot!!.canBeReplaced(controller, card)
+            val shouldSkip = !card.allowsEnteringGame(controller, slot)
+                    || blockedByCard
+                    || !tryPay(cost, card.presentation.animTarget())
+            if (!shouldSkip) return@later
+            FortyFive.soundPlayer.situation("not_allowed", screen)
+            skip = true
         }
         later {
             if (skip) return@later
