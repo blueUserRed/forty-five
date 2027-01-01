@@ -23,6 +23,7 @@ interface IGlobalSave {
     var musicVolume: Float
     var masterVolume: Float
     var enableScreenShake: Boolean
+    var reduceEffects: Boolean
     var skipIntroScreen: Boolean
     var lastUsedProfile: String?
     var useBorderlessWindowFullscreen: Boolean
@@ -79,6 +80,7 @@ class GlobalSave : IGlobalSave {
     )
 
     override var enableScreenShake: Boolean by DataDelegate(GlobalSaveData::enableScreenShake)
+    override var reduceEffects: Boolean by DataDelegate(GlobalSaveData::reduceEffects)
     override var skipIntroScreen: Boolean by DataDelegate(GlobalSaveData::skipIntroScreen)
     override var lastUsedProfile: String? by DataDelegate(GlobalSaveData::lastUsedProfile)
 

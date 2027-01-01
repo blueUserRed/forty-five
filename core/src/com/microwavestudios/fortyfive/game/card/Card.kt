@@ -1420,7 +1420,8 @@ class CardActor(
     }
 
     // TODO: came up with system for animations
-    fun destroyAnimation(): Timeline = Timeline.timeline {
+    fun destroyAnimation(): Timeline = Timeline.later {
+        if (FortyFive.globalSave.reduceEffects) return@later
         action {
             FortyFive.soundPlayer.situation("card_destroyed", screen)
             inDestroyAnim = true
@@ -1432,6 +1433,7 @@ class CardActor(
     }
 
     fun spawnAnimation(reverse: Boolean = false): Timeline = Timeline.later {
+        if (FortyFive.globalSave.reduceEffects) return@later
         val duration = 300
         val spawnAnimStart = TimeUtils.millis()
         delayUntil {

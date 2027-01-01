@@ -66,7 +66,7 @@ class RenderPipeline(private var screen: RenderableScreen) : ResourceBorrower {
     private val isOrbAnimActive: Boolean
         get() = orbAnimations.isNotEmpty() || TimeUtils.millis() <= orbFinisesAt
 
-    private val additionalPostProcessingSteps: MutableList<(source: FrameBuffer) -> Unit> = mutableListOf()
+    private val additionalPostProcessingSteps: MutableList<Pair<(source: FrameBuffer) -> Unit, Boolean>> = mutableListOf()
 
     private var shootReferenceTime: Long = -1
     private var popoutReferenceTime: Long = -1
@@ -102,8 +102,8 @@ class RenderPipeline(private var screen: RenderableScreen) : ResourceBorrower {
         batch.shader = null
     }
 
-    fun addShaderPostProcessingStep(shader: BetterShader) {
-        additionalPostProcessingSteps.add(shaderPostProcessingStep(shader))
+    fun addShaderPostProcessingStep(shader: BetterShader, necessary: Boolean) {
+        additionalPostProcessingSteps.add(shaderPostProcessingStep(shader) to necessary)
     }
 
     fun render(deltaTime: Float) {
@@ -163,7 +163,11 @@ class RenderPipeline(private var screen: RenderableScreen) : ResourceBorrower {
             batch.flush()
             if (postProcess) batch.shader = null
         })
-        postprocessors.addAll(additionalPostProcessingSteps)
+        val reduceEffects = FortyFive.globalSave.reduceEffects
+        val additionalPostProcessors = additionalPostProcessingSteps
+            .filter { it.second || !reduceEffects }
+            .map { it.first }
+        postprocessors.addAll(additionalPostProcessors)
 
         batch.begin()
 
@@ -429,11 +433,11 @@ class RenderPipeline(private var screen: RenderableScreen) : ResourceBorrower {
     }
 
     fun startParryEffect() {
-        additionalPostProcessingSteps.add(parryPostProcessingStep)
+        additionalPostProcessingSteps.add(parryPostProcessingStep to false)
     }
 
     fun stopParryEffect() {
-        additionalPostProcessingSteps.remove(parryPostProcessingStep)
+        additionalPostProcessingSteps.remove(parryPostProcessingStep to false)
     }
 
     fun addOrbAnimation(orbAnimation: OrbAnimation) {

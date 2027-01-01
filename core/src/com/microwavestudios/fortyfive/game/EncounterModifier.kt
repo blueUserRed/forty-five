@@ -106,7 +106,7 @@ sealed class EncounterModifier {
 
         override fun behaviours(): List<EncounterBehaviour> = listOf(
             EncounterBehaviour.Fog,
-            EncounterBehaviour.PostProcessing("fog_shader"),
+            EncounterBehaviour.PostProcessing("fog_shader", false),
         )
     }
 
@@ -128,7 +128,7 @@ sealed class EncounterModifier {
         override val difficultyChange: Float = 0.25f
 
         override fun behaviours(): List<EncounterBehaviour> = listOf(
-            EncounterBehaviour.PostProcessing("drunk_shader"),
+            EncounterBehaviour.PostProcessing("drunk_shader", false),
             EncounterBehaviour.OverrideTheme(Themes.BATTLE_SALOON_FIGHT),
         )
     }

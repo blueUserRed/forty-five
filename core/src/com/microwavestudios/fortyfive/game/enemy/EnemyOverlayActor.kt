@@ -40,7 +40,8 @@ class EnemyOverlayActor(screen: RenderableScreen) : CustomGroup(screen), EnemyOv
         batch.shader = null
     }
 
-    override fun healAnimationTimeline(): Timeline = Timeline.timeline {
+    override fun healAnimationTimeline(): Timeline = Timeline.later {
+        if (FortyFive.globalSave.reduceEffects) return@later
         action {
             inHealAnim = true
             shader.then { it.resetReferenceTime() }

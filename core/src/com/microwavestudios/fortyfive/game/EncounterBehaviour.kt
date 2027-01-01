@@ -322,7 +322,10 @@ abstract class EncounterBehaviour {
         }
     }
 
-    class PostProcessing(private val shaderHandle: ResourceHandle) : EncounterBehaviour(), ResourceBorrower {
+    class PostProcessing(
+        private val shaderHandle: ResourceHandle,
+        private val necessary: Boolean
+    ) : EncounterBehaviour(), ResourceBorrower {
 
         override fun onStart(controller: GameController) {
             controller.screen.afterMs(0) { doShader(controller) }
@@ -334,7 +337,7 @@ abstract class EncounterBehaviour {
             )
             shader.then { shader ->
                 if (FortyFive.currentScreen !== controller.screen) return@then
-                FortyFive.currentRenderPipeline!!.addShaderPostProcessingStep(shader)
+                FortyFive.currentRenderPipeline!!.addShaderPostProcessingStep(shader, necessary)
             }
         }
     }

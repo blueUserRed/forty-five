@@ -30,6 +30,12 @@ object BindTargetFactory {
             setter = { FortyFive.globalSave.enableScreenShake = it },
             mapOf(true to "yes", false to "no")
         ),
+        "reduceEffects" to BindTarget(
+            Boolean::class,
+            getter = { FortyFive.globalSave.reduceEffects },
+            setter = { FortyFive.globalSave.reduceEffects = it },
+            mapOf(true to "yes", false to "no")
+        ),
         "skipIntroScreen" to BindTarget(
             Boolean::class,
             getter = { FortyFive.globalSave.skipIntroScreen },

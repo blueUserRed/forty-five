@@ -1104,7 +1104,8 @@ class EncounterScreen : ScreenCreator(), EncounterScreenOffsetProvider {
 
     override fun debugMenuPages(): List<String> = listOf("Encounter")
 
-    private fun playerDamageTimeline(): Timeline = Timeline.timeline { later {
+    private fun playerDamageTimeline(): Timeline = Timeline.later {
+        if (FortyFive.globalSave.reduceEffects) return@later
         val duration = 150
         val interpolation = Interpolation.fade
         val startTime = TimeUtils.millis()
@@ -1137,7 +1138,7 @@ class EncounterScreen : ScreenCreator(), EncounterScreenOffsetProvider {
             bgOffY = 0f
             bgScreenController.offY = 0f
         }
-    } }
+    }
 
     private fun reserveAnimationTimeline(
         source: Actor,
