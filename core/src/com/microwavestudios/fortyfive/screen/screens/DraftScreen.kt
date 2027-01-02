@@ -8,7 +8,6 @@ import com.badlogic.gdx.utils.viewport.FitViewport
 import com.badlogic.gdx.utils.viewport.Viewport
 import com.microwavestudios.fortyfive.FortyFive
 import com.microwavestudios.fortyfive.animation.scaleAbstractProperty
-import com.microwavestudios.fortyfive.game.Talisman
 import com.microwavestudios.fortyfive.game.card.Card
 import com.microwavestudios.fortyfive.game.card.CardActor
 import com.microwavestudios.fortyfive.game.card.CardPresentation
@@ -16,12 +15,9 @@ import com.microwavestudios.fortyfive.game.card.CardPrototype
 import com.microwavestudios.fortyfive.game.card.CardType
 import com.microwavestudios.fortyfive.game.card.RandomCardSelection
 import com.microwavestudios.fortyfive.game.controller.EncounterContext
-import com.microwavestudios.fortyfive.game.enemy.Enemy
 import com.microwavestudios.fortyfive.keyInput.GameInputs
 import com.microwavestudios.fortyfive.keyInput.KeyboardFocusable
 import com.microwavestudios.fortyfive.profile.IProfile
-import com.microwavestudios.fortyfive.resources.ResourceHandle
-import com.microwavestudios.fortyfive.run.Encounter
 import com.microwavestudios.fortyfive.screen.BakedDropShadow
 import com.microwavestudios.fortyfive.screen.ScreenController
 import com.microwavestudios.fortyfive.screen.ScreenManager
@@ -34,7 +30,6 @@ import com.microwavestudios.fortyfive.screen.screenBuilder.ScreenCreator
 import com.microwavestudios.fortyfive.screen.screenController.BiomeBackgroundScreenController
 import com.microwavestudios.fortyfive.utils.Colors
 import com.microwavestudios.fortyfive.utils.EventPipeline
-import com.microwavestudios.fortyfive.utils.Vector2
 import com.microwavestudios.fortyfive.utils.alpha
 import com.microwavestudios.fortyfive.utils.plus
 import kotlin.random.Random
@@ -166,7 +161,7 @@ class DraftScreen : ScreenCreator() {
                 (random.nextFloat() - 0.5f) * 1000f,
                 random.nextFloat() * 1000f
             )
-            val action = BounceOutAction(
+            val bounceAction = BounceOutAction(
                 initialVelocity = baseVelocity + randomVelocity,
                 initialAngularVelocity = (random.nextFloat() - 0.5f) * 120f,
                 force = Vector2(0f, -4000f),
@@ -178,7 +173,7 @@ class DraftScreen : ScreenCreator() {
             )
             alphaAction.duration = duration.toFloat() / 1000f
             addAction(alphaAction)
-            addAction(action)
+            if (!FortyFive.globalSave.reduceEffects) addAction(bounceAction)
         }
     }
 

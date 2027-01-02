@@ -400,6 +400,9 @@ class InputActorImpl : InputActor {
     }
 
     override fun onRemove() {
+        detailState?.let { detailState ->
+            if (isInInputState(detailState)) screen.hideHoverDetail(actor as InputActor)
+        }
         if ((actor as InputActor).reusableInputActor) return
         screen.inputManager.removeActor(actor as InputActor)
         leaveAllGroups()

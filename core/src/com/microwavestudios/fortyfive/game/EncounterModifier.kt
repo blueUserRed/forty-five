@@ -38,7 +38,10 @@ sealed class EncounterModifier {
         override val description: String = "Revolver rotations are inverted."
         override val difficultyChange: Float = -0.2f
 
-        override fun behaviours(): List<EncounterBehaviour> = listOf(EncounterBehaviour.MirrorRevolverRotations)
+        override fun behaviours(): List<EncounterBehaviour> = listOf(
+            EncounterBehaviour.PostProcessing("bewitched_fog_shader", false),
+            EncounterBehaviour.MirrorRevolverRotations,
+        )
     }
 
     data object Moist : EncounterModifier() {

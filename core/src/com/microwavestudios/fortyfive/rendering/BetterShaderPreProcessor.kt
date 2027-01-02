@@ -158,7 +158,7 @@ class BetterShaderPreProcessor(
 
             "color" -> {
                 if (arg !is Color) throw RuntimeException("expected constArg $constArg to be a color")
-                return "vec4(${arg.r}, ${arg.g}, ${arg.b}, ${arg.a})"
+                "vec4(${arg.r}, ${arg.g}, ${arg.b}, ${arg.a})"
             }
 
             else -> throw RuntimeException("unknown type $type in constArg declaration in shader ${fileHandle.name()}")

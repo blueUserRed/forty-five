@@ -1401,6 +1401,18 @@ shaders: [
         name: "fog_shader",
         file: "shaders/fog.glsl",
         constantArgs: {
+            color: color("989898"),
+            noiseFalloff: 2.0,
+            noiseScale: 1.0,
+        }
+    },
+    {
+        name: "bewitched_fog_shader",
+        file: "shaders/fog.glsl",
+        constantArgs: {
+            color: color("D682ED"),
+            noiseFalloff: 3.0,
+            noiseScale: 2.0
         }
     },
     {
