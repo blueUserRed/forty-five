@@ -16,9 +16,7 @@ import com.microwavestudios.fortyfive.game.enemy.EnemyBrain
 import com.microwavestudios.fortyfive.game.widgets.ICardHand
 import com.microwavestudios.fortyfive.game.widgets.IRevolverSlot
 import com.microwavestudios.fortyfive.profile.Profile
-import com.microwavestudios.fortyfive.profile.RunSave
 import com.microwavestudios.fortyfive.run.Encounter
-import com.microwavestudios.fortyfive.run.Run
 import com.microwavestudios.fortyfive.screen.screens.EncounterScreen
 import com.microwavestudios.fortyfive.testing.mockcomponents.MockAfterlife
 import com.microwavestudios.fortyfive.testing.mockcomponents.MockCardHand
@@ -105,7 +103,7 @@ abstract class GameControllerTest {
     private fun setup() {
         val encounter = Encounter(
             enemiesGroups = listOf(),
-            encounterModifierNames = setOf(),
+            baseEncounterModifierNames = setOf(),
             forceCards = deck(),
             forceConcreteEnemies = enemies(),
             shuffleCards = false,

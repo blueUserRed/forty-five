@@ -155,7 +155,7 @@ class GameControllerImpl(
         profile = FortyFive.profileManager.currentProfile!!
 
         encounter = encounterContext.encounter
-        encounter.encounterModifier.forEach {
+        encounter.getEncounterModifier().first.forEach {
             addEncounterModifier(it)
         }
         profile.talismans.forEach {

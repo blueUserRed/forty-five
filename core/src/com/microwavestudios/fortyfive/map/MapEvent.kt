@@ -276,7 +276,8 @@ class EncounterMapEvent(
 
     override fun start() {
         FortyFive.profileManager.currentProfile?.encounterStarted()
-        val replaceScreen = encounter.encounterModifier.mapNotNull { it.replaceScreen() }.firstOrNull()
+        val encounterModifier = encounter.getEncounterModifier().first
+        val replaceScreen = encounterModifier.mapNotNull { it.replaceScreen() }.firstOrNull()
         val screen = replaceScreen ?: EncounterScreen.toBuilder()
         FortyFive.screenManager.appendScreen(screen, this)
         FortyFive.screenManager.screenFinished()

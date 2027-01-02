@@ -39,6 +39,7 @@ class RunSave private constructor(val profile: Profile) : IRunSave {
     var backpackDecks: MutableList<Deck> by DataDelegate(RunSaveData::backpackDecks)
     var currentDeckId: Int by DataDelegate(RunSaveData::currentDeckId)
     var cardsTakenAlong: List<CardType> by DataDelegate(RunSaveData::cardsTakenAlong)
+    var forceEncounterModifier: Set<String>? by DataDelegate(RunSaveData::forceEncounterModifier)
     var talismanRewardChanceBoost: Double by DataDelegate(RunSaveData::talismanRewardChanceBoost)
 
     var usedSteps: Int by DataDelegate(
@@ -179,6 +180,7 @@ class RunSave private constructor(val profile: Profile) : IRunSave {
         var backpack: MutableList<CardType>,
         var backpackDecks: MutableList<Deck>,
         var talismans: MutableList<Talisman>,
+        var forceEncounterModifier: Set<String>?,
         var currentDeckId: Int,
         var encountersStarted: Int,
         var cardsTakenAlong: List<CardType>,
@@ -196,6 +198,7 @@ class RunSave private constructor(val profile: Profile) : IRunSave {
             "backpackDecks" with backpackDecks.map { it.asOnjObject() }
             "currentDeckId" with currentDeckId
             "talismans" with talismans.map { it.name }
+            "forceEncounterModifier" with forceEncounterModifier
             "cardsTakenAlong" with cardsTakenAlong.map { it.asOnj() }
             "talismanRewardChanceBoost" with talismanRewardChanceBoost
             "run" with run.asOnj()
@@ -223,6 +226,11 @@ class RunSave private constructor(val profile: Profile) : IRunSave {
                     .value
                     .map { TalismanFactory.getTalisman(it.value as String) }
                     .toMutableList(),
+                onj
+                    .get<OnjArray?>("forceEncounterModifier")
+                    ?.value
+                    ?.map { it.value as String }
+                    ?.toSet(),
                 onj.get<Long>("currentDeckId").toInt(),
                 onj.get<Long>("encountersStarted").toInt(),
                 onj
@@ -290,6 +298,7 @@ class RunSave private constructor(val profile: Profile) : IRunSave {
                     Deck("5", 4, mutableMapOf()),
                 ),
                 mutableListOf(),
+                null,
                 0,
                 0,
                 cardsToTakeAlong,

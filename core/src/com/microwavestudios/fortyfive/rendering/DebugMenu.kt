@@ -260,7 +260,7 @@ class EncounterPreviewDebugMenuPage : DebugMenuPage("Encounter Preview") {
     override fun getText(screen: RenderableScreen): String = encounter?.let { encounter ->
         """
             enemies: ${encounter.enemiesGroups.joinToString(separator = ", ")}
-            modifier: ${encounter.encounterModifierNames.joinToString(separator = ", ")}
+            modifier: ${encounter.baseEncounterModifierNames.joinToString(separator = ", ")}
             major difficulty: ${encounter.majorDifficulty}
             minor difficulty: ${encounter.minorDifficulty}
             major difficulty (unadjusted): ${encounter.unadjustedMajorDifficulty}

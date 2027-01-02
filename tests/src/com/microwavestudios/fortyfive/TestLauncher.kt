@@ -17,8 +17,6 @@ import com.microwavestudios.fortyfive.testing.GameControllerTest
 import com.microwavestudios.fortyfive.testing.mockservices.MockProfileManager
 import com.microwavestudios.fortyfive.testing.mockservices.MockSoundPlayer
 import com.microwavestudios.fortyfive.encounterTests.talismans.TalismanBulletAndGoldNuggetTest
-import com.microwavestudios.fortyfive.fullGameTests.EncounterFullGameTest
-import com.microwavestudios.fortyfive.fullGameTests.ShopFullGameTest
 import com.microwavestudios.fortyfive.screen.InputProcessorProvider
 import com.microwavestudios.fortyfive.testing.FullGameTest
 import com.microwavestudios.fortyfive.testing.mockservices.InputInterceptor

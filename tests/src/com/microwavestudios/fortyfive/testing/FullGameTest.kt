@@ -138,7 +138,9 @@ abstract class FullGameTest : ApplicationListener {
         useBorderlessWindowFullscreen = false,
         fullscreen = false,
         enableControllerVibration = true,
-        pluginConfig = mutableListOf()
+        pluginConfig = mutableListOf(),
+        reduceEffects = false,
+        disableRtModifiers = false
     )
     
     protected open fun skipIntroScreen(): Boolean = false

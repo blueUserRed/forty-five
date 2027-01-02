@@ -316,7 +316,7 @@ class MapScreen : ScreenCreator() {
     private fun Group.warningLabel() = box {
         backgroundHandle = "red_texture"
         width = 320f
-        height = 140f
+        syncHeight()
 
         verticalAlign = CustomAlign.CENTER
         horizontalAlign = CustomAlign.CENTER
@@ -328,7 +328,7 @@ class MapScreen : ScreenCreator() {
             badTexture("map info popup warning label")
             wrap = true
             width = 320f
-            height = 140f
+            syncHeight()
         }
 
         mapWidget.events.watchFor<DetailMapWidget.PlayerChangedNodeEvent> { (node) ->
@@ -340,11 +340,11 @@ class MapScreen : ScreenCreator() {
 
     private fun Group.encounterModifiers() = box {
         backgroundHandle = "map_detail_encounter_modifier_background"
-        width = 320f
-        height = 320f
+        width = 330f
+        height = 330f
         flexDirection = FlexDirection.COLUMN
-        verticalAlign = CustomAlign.CENTER
-        horizontalAlign = CustomAlign.SPACE_AROUND
+        verticalAlign = CustomAlign.START
+        horizontalAlign = CustomAlign.CENTER
 
         fun encounterModifierDisplay(modifier: EncounterModifier) = box {
             flexDirection = FlexDirection.ROW
@@ -353,7 +353,6 @@ class MapScreen : ScreenCreator() {
             val icon = modifier.iconHandle
             val name = modifier.displayName
             val description = modifier.description
-
             relativeWidth(100f)
             syncHeight()
 
@@ -384,6 +383,8 @@ class MapScreen : ScreenCreator() {
                     syncHeight()
                 }
 
+                verticalSpacer(3f)
+
             }
         }
 
@@ -393,8 +394,15 @@ class MapScreen : ScreenCreator() {
             isVisible = false
             val event = node.event as? EncounterMapEvent ?: return@watchFor
             val encounter = event.encounter
-            val modifiers = encounter.encounterModifier
+            val (modifiers, wasOverridden) = encounter.getEncounterModifier()
             if (modifiers.isEmpty()) return@watchFor
+            verticalSpacer(25f)
+            if (wasOverridden) {
+                label("red wing", "Encounter Modifiers forced!", Colors.HemoglobinRed, 18) {
+                    syncDimensions()
+                }
+                verticalSpacer(10f)
+            }
             isVisible = true
             modifiers.forEach { modifier ->
                 encounterModifierDisplay(modifier)

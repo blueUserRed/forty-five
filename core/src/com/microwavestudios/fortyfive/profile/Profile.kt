@@ -39,6 +39,7 @@ interface IProfile {
     val backpackDecks: List<Deck>?
     val encountersStartedInRun: Int?
     val talismans: List<Talisman>
+    val forceEncounterModifier: Set<String>?
     val talismanRewardChanceBoost: Double
     var currentNodeIndex: Int
     var lastNodeIndex: Int?
@@ -185,6 +186,9 @@ class Profile private constructor(
 
     override val talismans: List<Talisman>
         get() = runSave?.talismans ?: listOf()
+
+    override val forceEncounterModifier: Set<String>?
+        get() = runSave?.forceEncounterModifier
 
     override val talismanRewardChanceBoost: Double
         get() = runSave?.talismanRewardChanceBoost ?: 0.0

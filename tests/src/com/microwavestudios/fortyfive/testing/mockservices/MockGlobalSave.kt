@@ -22,6 +22,14 @@ class MockGlobalSave(val data: GlobalSave.GlobalSaveData) : IGlobalSave {
         get() = data.enableScreenShake
         set(value) { data.enableScreenShake = value }
 
+    override var reduceEffects: Boolean
+        get() = data.reduceEffects
+        set(value) { data.reduceEffects = value }
+
+    override var disableRtModifiers: Boolean
+        get() = data.disableRtModifiers
+        set(value) { data.disableRtModifiers = value }
+
     override var skipIntroScreen: Boolean
         get() = data.skipIntroScreen
         set(value) { data.skipIntroScreen = value }

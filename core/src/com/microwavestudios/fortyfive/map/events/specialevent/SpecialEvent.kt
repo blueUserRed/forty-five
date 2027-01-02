@@ -162,7 +162,7 @@ object SpecialEventActions {
         val majorDiff = profile.currentMapSaver.currentMap.majorDifficulty
         val encounter = Encounter(
             enemiesGroups = enemyGroups,
-            encounterModifierNames = setOf(),
+            baseEncounterModifierNames = setOf(),
             forceCards = null,
             forceConcreteEnemies = null,
             shuffleCards = true,

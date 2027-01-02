@@ -19,7 +19,7 @@ import kotlin.random.Random
 
 data class Encounter(
     val enemiesGroups: List<String>,
-    val encounterModifierNames: Set<String>,
+    val baseEncounterModifierNames: Set<String>,
     val forceCards: List<CardType>?,
     val forceConcreteEnemies: List<String>?,
     val shuffleCards: Boolean,
@@ -31,16 +31,18 @@ data class Encounter(
     val special: Boolean,
 ) {
 
-    val encounterModifier: List<EncounterModifier>
-        get() {
-            val modifier = encounterModifierNames
-                .map { EncounterModifier.getFromName(it) }
-            return if (FortyFive.globalSave.disableRtModifiers) {
-                modifier.filter { !it.isRt }
-            } else {
-                modifier
-            }
+    fun getEncounterModifier(): Pair<List<EncounterModifier>, Boolean /*= was overridden*/> {
+        val profile = FortyFive.profileManager.currentProfile!!
+        val override = if (special) null else profile.forceEncounterModifier
+        val modifierNames = override ?: baseEncounterModifierNames
+        val modifier = modifierNames
+            .map { EncounterModifier.getFromName(it) }
+        return if (FortyFive.globalSave.disableRtModifiers) {
+            modifier.filter { !it.isRt } to (override != null)
+        } else {
+            modifier to (override != null)
         }
+    }
 
     fun createEnemies(): List<Enemy> {
         val difficultyAdjustment = EncounterGenerator.justInTimeDifficultyAddition()
@@ -58,7 +60,7 @@ data class Encounter(
 
     fun asOnj(): OnjObject = buildOnjObject {
         "enemies" with enemiesGroups
-        "encounterModifier" with encounterModifierNames
+        "encounterModifier" with baseEncounterModifierNames
         "forceCards" with forceCards?.map { it.asOnj() }
         forceConcreteEnemies?.let { "forceConcreteEnemies" with forceConcreteEnemies }
         "shuffleCards" with shuffleCards
