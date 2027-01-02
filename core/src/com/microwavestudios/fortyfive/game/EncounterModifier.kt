@@ -168,6 +168,18 @@ sealed class EncounterModifier {
         override fun replaceScreen(): ScreenBuilder = DraftScreen.toBuilder()
     }
 
+    data object Adventurous : EncounterModifier() {
+        override val displayName: String = "Adventurous"
+        override val iconHandle: ResourceHandle = "encounter_modifier_adventurous"
+        override val description: String =
+            "On-Turn-Begin: Create a random Bullet in your hand."
+        override val difficultyChange: Float = -0.3f
+
+        override fun behaviours(): List<EncounterBehaviour> = listOf(
+            EncounterBehaviour.Adventurous
+        )
+    }
+
     abstract val displayName: String
     abstract val iconHandle: ResourceHandle
     abstract val description: String
@@ -196,6 +208,7 @@ sealed class EncounterModifier {
             "sneakattack" -> SneakAttack
             "unique" -> Unique
             "draft" -> Draft
+            "adventurous" -> Adventurous
             else -> throw RuntimeException("Unknown Encounter Modifier: $name")
         }
 

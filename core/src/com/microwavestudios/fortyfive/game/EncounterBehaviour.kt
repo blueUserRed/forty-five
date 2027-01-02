@@ -9,6 +9,7 @@ import com.microwavestudios.fortyfive.game.card.CardDamageModifier
 import com.microwavestudios.fortyfive.game.card.CardModifierData
 import com.microwavestudios.fortyfive.game.card.CardType
 import com.microwavestudios.fortyfive.game.card.GameSituation
+import com.microwavestudios.fortyfive.game.card.RandomCardSelection
 import com.microwavestudios.fortyfive.game.card.Trigger
 import com.microwavestudios.fortyfive.game.card.TriggerInformation
 import com.microwavestudios.fortyfive.game.controller.GameController
@@ -423,6 +424,25 @@ abstract class EncounterBehaviour {
                 val bullet = controller.createCardFromType(bulletType)
                 bullet
             }
+        }
+    }
+
+    object Adventurous : EncounterBehaviour() {
+
+        override fun executeOnPlayerTurnStart(controller: GameController): Timeline = Timeline.later {
+            val profile = FortyFive.profileManager.currentProfile!!
+            val cards = RandomCardSelection.getRandomCards(
+                listOf("adventurous"),
+                1,
+                profile.currentMapSaver.currentMap.biome,
+                controller.encounterContext.encounter.unadjustedMajorDifficulty,
+                controller.random
+            )
+            val card = cards.firstOrNull() ?: return@later
+            val timeline = controller.tryToPutCardsInHandTimeline(
+                CardType(card.namespace, card.simpleName, null)
+            )
+            include(timeline)
         }
     }
 

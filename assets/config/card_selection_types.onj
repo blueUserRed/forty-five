@@ -32,6 +32,10 @@ types: [
         name: "draft",
         cardChanges: []
     },
+    {
+        name: "adventurous",
+        cardChanges: []
+    },
 ],
 
 biomes: [
