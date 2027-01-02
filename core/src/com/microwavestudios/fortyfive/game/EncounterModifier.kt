@@ -53,11 +53,12 @@ sealed class EncounterModifier {
         override fun behaviours(): List<EncounterBehaviour> = listOf(EncounterBehaviour.Moist("moist modifier"))
     }
 
-    class SteelNerves : EncounterModifier() {
+    data object SteelNerves : EncounterModifier() {
         override val displayName: String = "Steel Nerves"
         override val iconHandle: ResourceHandle = "encounter_modifier_steel_nerves_icon"
         override val description: String = "The revolver shoots automatically every ten seconds."
         override val difficultyChange: Float = 0.5f
+        override val isRt: Boolean = true
 
         override fun behaviours(): List<EncounterBehaviour> = listOf(EncounterBehaviour.SteelNerves())
     }
@@ -171,6 +172,8 @@ sealed class EncounterModifier {
     abstract val iconHandle: ResourceHandle
     abstract val description: String
 
+    open val isRt: Boolean = false
+
     open fun behaviours(): List<EncounterBehaviour> = listOf()
 
     open fun replaceScreen(): ScreenBuilder? = null
@@ -181,7 +184,7 @@ sealed class EncounterModifier {
             "rain" -> Rain
             "frost" -> Frost
             "bewitchedmist" -> BewitchedMist
-            "steelnerves" -> SteelNerves()
+            "steelnerves" -> SteelNerves
             "moist" -> Moist
             "anofferyoucantrefuse" -> AnOfferYouCantRefuse
             "bulletskipping" -> BulletSkipping

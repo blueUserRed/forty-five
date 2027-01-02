@@ -31,10 +31,16 @@ data class Encounter(
     val special: Boolean,
 ) {
 
-    val encounterModifier: List<EncounterModifier> by lazy {
-        encounterModifierNames
-            .map { EncounterModifier.getFromName(it) }
-    }
+    val encounterModifier: List<EncounterModifier>
+        get() {
+            val modifier = encounterModifierNames
+                .map { EncounterModifier.getFromName(it) }
+            return if (FortyFive.globalSave.disableRtModifiers) {
+                modifier.filter { !it.isRt }
+            } else {
+                modifier
+            }
+        }
 
     fun createEnemies(): List<Enemy> {
         val difficultyAdjustment = EncounterGenerator.justInTimeDifficultyAddition()

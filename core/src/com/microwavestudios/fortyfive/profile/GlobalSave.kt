@@ -24,6 +24,7 @@ interface IGlobalSave {
     var masterVolume: Float
     var enableScreenShake: Boolean
     var reduceEffects: Boolean
+    var disableRtModifiers: Boolean
     var skipIntroScreen: Boolean
     var lastUsedProfile: String?
     var useBorderlessWindowFullscreen: Boolean
@@ -56,6 +57,7 @@ class GlobalSave : IGlobalSave {
         masterVolume = 0.5f,
         enableScreenShake = true,
         reduceEffects = false,
+        disableRtModifiers = false,
         skipIntroScreen = false,
         lastUsedProfile = null,
         useBorderlessWindowFullscreen = false,
@@ -81,6 +83,7 @@ class GlobalSave : IGlobalSave {
 
     override var enableScreenShake: Boolean by DataDelegate(GlobalSaveData::enableScreenShake)
     override var reduceEffects: Boolean by DataDelegate(GlobalSaveData::reduceEffects)
+    override var disableRtModifiers: Boolean by DataDelegate(GlobalSaveData::disableRtModifiers)
     override var skipIntroScreen: Boolean by DataDelegate(GlobalSaveData::skipIntroScreen)
     override var lastUsedProfile: String? by DataDelegate(GlobalSaveData::lastUsedProfile)
 
@@ -217,6 +220,7 @@ class GlobalSave : IGlobalSave {
         var masterVolume: Float,
         var enableScreenShake: Boolean,
         var reduceEffects: Boolean,
+        var disableRtModifiers: Boolean,
         var skipIntroScreen: Boolean,
         var lastUsedProfile: String?,
         var useBorderlessWindowFullscreen: Boolean,
@@ -232,6 +236,7 @@ class GlobalSave : IGlobalSave {
             "masterVolume" with masterVolume
             "enableScreenShake" with enableScreenShake
             "reduceEffects" with reduceEffects
+            "disableRtModifiers" with disableRtModifiers
             "skipIntroScreen" with skipIntroScreen
             "lastUsedProfile" with lastUsedProfile
             "useBorderlessWindowFullscreen" with useBorderlessWindowFullscreen
@@ -248,6 +253,7 @@ class GlobalSave : IGlobalSave {
                 onj.get<Double>("masterVolume").toFloat(),
                 onj.get<Boolean>("enableScreenShake"),
                 onj.get<Boolean>("reduceEffects"),
+                onj.get<Boolean>("disableRtModifiers"),
                 onj.get<Boolean>("skipIntroScreen"),
                 onj.get<String?>("lastUsedProfile"),
                 onj.get<Boolean>("useBorderlessWindowFullscreen"),

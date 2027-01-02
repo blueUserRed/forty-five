@@ -149,6 +149,7 @@ object SettingsCreator {
         header(creator, "General")
         singleSettingSelector("Show Screenshake:", "enableScreenShake")
         singleSettingSelector("Reduce visual effects:", "reduceEffects")
+        singleSettingSelector("Disable realtime mechanics:", "disableRtModifiers")
         singleSettingSelector("Skip intro Screen:", "skipIntroScreen")
         singleSettingSelector("Fullscreen (use 'f' to toggle):", "fullscreen")
         singleSettingSelector("Use borderless window when in fullscreen:", "useBorderlessWindowFullscreen")

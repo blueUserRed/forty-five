@@ -36,6 +36,12 @@ object BindTargetFactory {
             setter = { FortyFive.globalSave.reduceEffects = it },
             mapOf(true to "yes", false to "no")
         ),
+        "disableRtModifiers" to BindTarget(
+            Boolean::class,
+            getter = { FortyFive.globalSave.disableRtModifiers },
+            setter = { FortyFive.globalSave.disableRtModifiers = it },
+            mapOf(true to "yes", false to "no")
+        ),
         "skipIntroScreen" to BindTarget(
             Boolean::class,
             getter = { FortyFive.globalSave.skipIntroScreen },

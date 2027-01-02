@@ -1,5 +1,6 @@
 package com.microwavestudios.fortyfive.screen.screens
 
+import com.badlogic.gdx.Game
 import com.badlogic.gdx.Gdx
 import com.badlogic.gdx.graphics.Color
 import com.badlogic.gdx.graphics.Texture
@@ -212,6 +213,18 @@ class EncounterScreen : ScreenCreator(), EncounterScreenOffsetProvider {
             }
         }
         enemySpecialAttackAnim()
+
+        label("red wing", "10", Colors.Red.copy(a = 0.6f), 320) {
+            touchable = Touchable.disabled
+            gameEvents.watchFor<GameControllerImpl.Events.SteelNervesCountdown> { (number) ->
+                isVisible = true
+                setText(number.toString())
+            }
+            isVisible = false
+            syncDimensions()
+            centerX()
+            centerY(50f)
+        }
 
         putCardsUnderStackPopup()
 

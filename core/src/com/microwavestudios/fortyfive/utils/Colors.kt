@@ -49,7 +49,6 @@ object Colors : Color() {
     val LIGHT_GRAY by colorDelegate
     val GRAY by colorDelegate
     val DARK_GRAY by colorDelegate
-//    val BLACK by colorDelegate
 
     val WHITE_FLOAT_BITS by colorDelegate
 
@@ -95,3 +94,10 @@ object Colors : Color() {
         }
     }
 }
+
+fun Color.copy(
+    r: Float = this.r,
+    g: Float = this.g,
+    b: Float = this.b,
+    a: Float = this.a,
+) = Color(r, g, b, a)
